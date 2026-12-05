@@ -14,7 +14,9 @@
  * value into JSON bytes, hands them to the store and zeroes the buffer. `has` and `list(prefix)` read the store's
  * names; a name outside `ITEM_NAME` is A401 before the store is asked. `change(action, account, step)` appends an
  * `asked` entry first; if the audit log will not take it the step never runs (A402). After the step it appends `done`
- * or `refused` with the codes, so the audit log shows every attempt and its outcome.
+ * or `refused` with the codes, so the audit log shows every attempt and its outcome. `changeAsync` is the same for a
+ * step that waits on something outside the store (a voice engine on this computer): `asked` is written before the
+ * step starts, and a step that throws is recorded as `refused` with A400 before the error goes on.
  */
 import { iso, type Clock } from '../base/actor.ts';
 import { type Result, codesOf, ok, refuse } from '../base/result.ts';
@@ -98,6 +100,20 @@ export class Documents {
   change<T>(action: string, account: string | null, step: () => Result<T>): Result<T> {
     if (!this.#append(action, account, 'asked', [])) return refuse('A402');
     const r = step();
+    this.#append(action, account, r.ok ? 'done' : 'refused', codesOf(r));
+    return r;
+  }
+
+  /** `change` for a step that waits: recorded first, run only if the audit log took it, outcome recorded after. */
+  async changeAsync<T>(action: string, account: string | null, step: () => Promise<Result<T>>): Promise<Result<T>> {
+    if (!this.#append(action, account, 'asked', [])) return refuse('A402');
+    let r: Result<T>;
+    try {
+      r = await step();
+    } catch (err) {
+      this.#append(action, account, 'refused', ['A400']);
+      throw err;
+    }
     this.#append(action, account, r.ok ? 'done' : 'refused', codesOf(r));
     return r;
   }

@@ -2072,7 +2072,7 @@
     },
     "packages/core/src/local/documents.ts": {
       "file": "packages/core/src/local/documents.ts",
-      "lines": 114,
+      "lines": 130,
       "description": "Documents in the sealed store, and the audit log around every change: accounts, sessions and settings are kept as JSON, one sealed item each, and every change is written to the audit log before it is made.",
       "features": [
         "accounts-core"
@@ -2264,6 +2264,27 @@
               ],
               "returns": "Result<T>",
               "async": false,
+              "static": false,
+              "kind": "MethodDeclaration"
+            },
+            {
+              "name": "changeAsync",
+              "params": [
+                {
+                  "name": "action",
+                  "type": "string"
+                },
+                {
+                  "name": "account",
+                  "type": "string | null"
+                },
+                {
+                  "name": "step",
+                  "type": "() => Promise<Result<T>>"
+                }
+              ],
+              "returns": "Promise<Result<T>>",
+              "async": true,
               "static": false,
               "kind": "MethodDeclaration"
             },
@@ -2771,7 +2792,7 @@
     },
     "packages/core/test/core.test.ts": {
       "file": "packages/core/test/core.test.ts",
-      "lines": 210,
+      "lines": 226,
       "description": "Tests of the accounts core: results, settings, who acts, the store and its check, the record, accounts, sessions and passwords. SIMULATED: a memory store and synthetic people under `.test` only.",
       "features": [
         "accounts-core"
@@ -2798,12 +2819,14 @@
           "names": [
             "ACCOUNT_CODES",
             "Accounts",
+            "Documents",
             "MemoryAuditLog",
             "MemoryVault",
             "PERSON",
             "accountMeaning",
             "canonicalJson",
             "checkIdentity",
+            "ok",
             "maskEmail",
             "personOnly",
             "vaultProblems",
@@ -2917,7 +2940,8 @@
         "ACC-T013 removing an account ends its sessions and deletes it; only by a person",
         "ACC-T014 every change is recorded first; when the record is down nothing changes",
         "ACC-T015 a damaged account file refuses sign-in rather than making a second account",
-        "ACC-T016 a person may name an account; control characters and long names are refused"
+        "ACC-T016 a person may name an account; control characters and long names are refused",
+        "ACC-T017 a change that waits is recorded first, and a step that throws is recorded as refused"
       ],
       "dependencies": [
         "../src/index.ts",
@@ -5838,6 +5862,1682 @@
         "../src/index.ts",
         "@accounts/core",
         "adapter-lib/telemetry",
+        "node:assert/strict",
+        "node:test"
+      ]
+    },
+    "packages/voice/src/enroll/enrollment.ts": {
+      "file": "packages/voice/src/enroll/enrollment.ts",
+      "lines": 79,
+      "description": "Enrolling a voice for an account: the person records a few clips, the speaker engine on this computer makes a voiceprint from them, and the account keeps a record of it with the consent behind it and the date it must be deleted by. Nothing is enrolled without a reference to the signed consent.",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": "voice.enroll.enrollment",
+      "keys": [],
+      "imports": [
+        {
+          "from": "@accounts/core",
+          "names": [
+            "Documents",
+            "Result",
+            "iso",
+            "ok",
+            "refuse"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "../setup/codes.ts",
+          "names": [
+            "codeForFault"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "../setup/settings.ts",
+          "names": [
+            "VoiceSettings"
+          ],
+          "typeOnly": true
+        },
+        {
+          "from": "./record.ts",
+          "names": [
+            "VOICE_FORMAT",
+            "VoiceEngines",
+            "VoiceRecord",
+            "newSpeakerId",
+            "recordName"
+          ],
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "VoiceDeps",
+        "VoiceView",
+        "enrollVoice",
+        "voiceView"
+      ],
+      "classes": [],
+      "interfaces": [
+        {
+          "name": "VoiceDeps",
+          "exported": true,
+          "members": [
+            "docs",
+            "settings",
+            "engines"
+          ]
+        },
+        {
+          "name": "VoiceView",
+          "exported": true,
+          "members": [
+            "enrolledAt",
+            "consentEndsAt",
+            "pausedUntil"
+          ]
+        }
+      ],
+      "types": [],
+      "functions": [
+        {
+          "name": "voiceView",
+          "exported": true,
+          "params": [
+            {
+              "name": "r",
+              "type": "VoiceRecord"
+            },
+            {
+              "name": "nowMs",
+              "type": "number"
+            }
+          ],
+          "returns": "VoiceView",
+          "async": false
+        },
+        {
+          "name": "enrollVoice",
+          "exported": true,
+          "params": [
+            {
+              "name": "deps",
+              "type": "VoiceDeps"
+            },
+            {
+              "name": "account",
+              "type": "string"
+            },
+            {
+              "name": "samples",
+              "type": "readonly Uint8Array[]"
+            },
+            {
+              "name": "evidenceRef",
+              "type": "unknown"
+            }
+          ],
+          "returns": "Promise<Result<VoiceView>>",
+          "async": true
+        }
+      ],
+      "constants": [
+        {
+          "name": "DAY_MS",
+          "exported": false,
+          "type": null
+        }
+      ],
+      "tests": [],
+      "dependencies": [
+        "../setup/codes.ts",
+        "../setup/settings.ts",
+        "./record.ts",
+        "@accounts/core"
+      ]
+    },
+    "packages/voice/src/enroll/index.ts": {
+      "file": "packages/voice/src/enroll/index.ts",
+      "lines": 15,
+      "description": "The enrollment part of voice sign-in: the kept record, enrolling with consent, and removal and retention.",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": null,
+      "keys": [],
+      "imports": [
+        {
+          "from": "./record.ts",
+          "names": [
+            "VOICE_FORMAT",
+            "recordName",
+            "newSpeakerId",
+            "parseVoiceRecord",
+            "consentActive",
+            "checkEngines"
+          ],
+          "typeOnly": false,
+          "reexport": true
+        },
+        {
+          "from": "./record.ts",
+          "names": [
+            "VoiceRecord",
+            "VoiceEngines"
+          ],
+          "typeOnly": true,
+          "reexport": true
+        },
+        {
+          "from": "./enrollment.ts",
+          "names": [
+            "enrollVoice",
+            "voiceView"
+          ],
+          "typeOnly": false,
+          "reexport": true
+        },
+        {
+          "from": "./enrollment.ts",
+          "names": [
+            "VoiceDeps",
+            "VoiceView"
+          ],
+          "typeOnly": true,
+          "reexport": true
+        },
+        {
+          "from": "./removal.ts",
+          "names": [
+            "challengeName",
+            "readRecord",
+            "forgetVoice",
+            "purgeVoices"
+          ],
+          "typeOnly": false,
+          "reexport": true
+        },
+        {
+          "from": "./removal.ts",
+          "names": [
+            "RemovalDeps",
+            "PurgeReport"
+          ],
+          "typeOnly": true,
+          "reexport": true
+        }
+      ],
+      "exports": [
+        "PurgeReport",
+        "RemovalDeps",
+        "VOICE_FORMAT",
+        "VoiceDeps",
+        "VoiceEngines",
+        "VoiceRecord",
+        "VoiceView",
+        "challengeName",
+        "checkEngines",
+        "consentActive",
+        "enrollVoice",
+        "forgetVoice",
+        "newSpeakerId",
+        "parseVoiceRecord",
+        "purgeVoices",
+        "readRecord",
+        "recordName",
+        "voiceView"
+      ],
+      "classes": [],
+      "interfaces": [],
+      "types": [],
+      "functions": [],
+      "constants": [],
+      "tests": [],
+      "dependencies": [
+        "./enrollment.ts",
+        "./record.ts",
+        "./removal.ts"
+      ]
+    },
+    "packages/voice/src/enroll/record.ts": {
+      "file": "packages/voice/src/enroll/record.ts",
+      "lines": 78,
+      "description": "The voice record kept for an account in the product's sealed store: which voiceprint belongs to the account, the consent behind it and until when it may be kept, and the count of checks that did not pass. The voiceprint itself stays in the speaker engine's own encrypted store, under an id that says nothing about the account.",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": "voice.enroll.record",
+      "keys": [],
+      "imports": [
+        {
+          "from": "node:crypto",
+          "names": [
+            "randomBytes"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "@accounts/core",
+          "names": [
+            "Result",
+            "ok",
+            "refuse"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "adapter-lib/speaker-contract",
+          "names": [
+            "SpeakerEngine",
+            "speakerContractProblems"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "adapter-lib/speech-contract",
+          "names": [
+            "SpeechEngine",
+            "speechContractProblems"
+          ],
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "VOICE_FORMAT",
+        "VoiceEngines",
+        "VoiceRecord",
+        "checkEngines",
+        "consentActive",
+        "newSpeakerId",
+        "parseVoiceRecord",
+        "recordName"
+      ],
+      "classes": [],
+      "interfaces": [
+        {
+          "name": "VoiceRecord",
+          "exported": true,
+          "members": [
+            "format",
+            "account",
+            "speakerId",
+            "modelId",
+            "enrolledAt",
+            "consent",
+            "failures",
+            "lockedUntil"
+          ]
+        },
+        {
+          "name": "VoiceEngines",
+          "exported": true,
+          "members": [
+            "speaker",
+            "speech"
+          ]
+        }
+      ],
+      "types": [],
+      "functions": [
+        {
+          "name": "recordName",
+          "exported": true,
+          "params": [
+            {
+              "name": "account",
+              "type": "string"
+            }
+          ],
+          "returns": "string",
+          "async": false
+        },
+        {
+          "name": "newSpeakerId",
+          "exported": true,
+          "params": [],
+          "returns": "string",
+          "async": false
+        },
+        {
+          "name": "text",
+          "exported": false,
+          "params": [
+            {
+              "name": "v",
+              "type": "unknown"
+            }
+          ],
+          "returns": "v is string",
+          "async": false
+        },
+        {
+          "name": "instant",
+          "exported": false,
+          "params": [
+            {
+              "name": "v",
+              "type": "unknown"
+            }
+          ],
+          "returns": "v is string",
+          "async": false
+        },
+        {
+          "name": "parseVoiceRecord",
+          "exported": true,
+          "params": [
+            {
+              "name": "raw",
+              "type": "unknown"
+            }
+          ],
+          "returns": "Result<VoiceRecord>",
+          "async": false
+        },
+        {
+          "name": "consentActive",
+          "exported": true,
+          "params": [
+            {
+              "name": "rec",
+              "type": "VoiceRecord"
+            },
+            {
+              "name": "nowMs",
+              "type": "number"
+            }
+          ],
+          "returns": "boolean",
+          "async": false
+        },
+        {
+          "name": "checkEngines",
+          "exported": true,
+          "params": [
+            {
+              "name": "engines",
+              "type": "VoiceEngines"
+            },
+            {
+              "name": "allowOnline",
+              "type": "boolean"
+            }
+          ],
+          "returns": "Result<true>",
+          "async": false
+        }
+      ],
+      "constants": [
+        {
+          "name": "VOICE_FORMAT",
+          "exported": true,
+          "type": null
+        }
+      ],
+      "tests": [],
+      "dependencies": [
+        "@accounts/core",
+        "adapter-lib/speaker-contract",
+        "adapter-lib/speech-contract",
+        "node:crypto"
+      ]
+    },
+    "packages/voice/src/enroll/removal.ts": {
+      "file": "packages/voice/src/enroll/removal.ts",
+      "lines": 79,
+      "description": "Removing a voice: when the person withdraws consent, when the consent's retention date passes, or when the account is gone. The voiceprint is deleted from the speaker engine first and the record second, so a record never points at nothing while a voiceprint is still kept.",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": "voice.enroll.removal",
+      "keys": [],
+      "imports": [
+        {
+          "from": "@accounts/core",
+          "names": [
+            "Documents",
+            "Result",
+            "ok",
+            "refuse"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "../setup/codes.ts",
+          "names": [
+            "codeForFault"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "./enrollment.ts",
+          "names": [
+            "VoiceDeps"
+          ],
+          "typeOnly": true
+        },
+        {
+          "from": "./record.ts",
+          "names": [
+            "VoiceRecord",
+            "consentActive",
+            "parseVoiceRecord",
+            "recordName"
+          ],
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "PurgeReport",
+        "RemovalDeps",
+        "challengeName",
+        "forgetVoice",
+        "purgeVoices",
+        "readRecord"
+      ],
+      "classes": [],
+      "interfaces": [
+        {
+          "name": "PurgeReport",
+          "exported": true,
+          "members": [
+            "removed",
+            "failed"
+          ]
+        }
+      ],
+      "types": [
+        {
+          "name": "RemovalDeps",
+          "exported": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "challengeName",
+          "exported": true,
+          "params": [
+            {
+              "name": "account",
+              "type": "string"
+            }
+          ],
+          "returns": "string",
+          "async": false
+        },
+        {
+          "name": "readRecord",
+          "exported": true,
+          "params": [
+            {
+              "name": "docs",
+              "type": "Documents"
+            },
+            {
+              "name": "account",
+              "type": "string"
+            }
+          ],
+          "returns": "Result<VoiceRecord>",
+          "async": false
+        },
+        {
+          "name": "forgetVoice",
+          "exported": true,
+          "params": [
+            {
+              "name": "deps",
+              "type": "RemovalDeps"
+            },
+            {
+              "name": "account",
+              "type": "string"
+            },
+            {
+              "name": "action",
+              "type": null
+            }
+          ],
+          "returns": "Promise<Result<true>>",
+          "async": true
+        },
+        {
+          "name": "purgeVoices",
+          "exported": true,
+          "params": [
+            {
+              "name": "deps",
+              "type": "RemovalDeps"
+            }
+          ],
+          "returns": "Promise<Result<PurgeReport>>",
+          "async": true
+        }
+      ],
+      "constants": [],
+      "tests": [],
+      "dependencies": [
+        "../setup/codes.ts",
+        "./enrollment.ts",
+        "./record.ts",
+        "@accounts/core"
+      ]
+    },
+    "packages/voice/src/index.ts": {
+      "file": "packages/voice/src/index.ts",
+      "lines": 14,
+      "description": "Voice sign-in: voice as a second factor for an account on this computer. Enrollment with consent and a retention date, a fresh spoken challenge per check, the owner's thresholds, a pause after too many checks that do not pass, and an audit log of every attempt. The engines that score come from adapter-lib.",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": null,
+      "keys": [],
+      "imports": [
+        {
+          "from": "./setup/index.ts",
+          "names": [
+            "*"
+          ],
+          "typeOnly": false,
+          "reexport": true
+        },
+        {
+          "from": "./enroll/index.ts",
+          "names": [
+            "*"
+          ],
+          "typeOnly": false,
+          "reexport": true
+        },
+        {
+          "from": "./verify/index.ts",
+          "names": [
+            "*"
+          ],
+          "typeOnly": false,
+          "reexport": true
+        }
+      ],
+      "exports": [
+        "*"
+      ],
+      "classes": [],
+      "interfaces": [],
+      "types": [],
+      "functions": [],
+      "constants": [],
+      "tests": [],
+      "dependencies": [
+        "./enroll/index.ts",
+        "./setup/index.ts",
+        "./verify/index.ts"
+      ]
+    },
+    "packages/voice/src/setup/codes.ts": {
+      "file": "packages/voice/src/setup/codes.ts",
+      "lines": 61,
+      "description": "The voice sign-in code catalogue: every code the voice factor gives, in plain words a person can read. A code never carries a score, a transcript, the challenge digits or anything else that would help someone imitate a voice.",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": "voice.setup.codes",
+      "keys": [],
+      "imports": [
+        {
+          "from": "@accounts/core",
+          "names": [
+            "AccountsError"
+          ],
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "VOICE_CODES",
+        "VoiceCode",
+        "VoiceMeaning",
+        "codeForFault",
+        "voiceMeaning"
+      ],
+      "classes": [],
+      "interfaces": [
+        {
+          "name": "VoiceMeaning",
+          "exported": true,
+          "members": [
+            "says"
+          ]
+        }
+      ],
+      "types": [
+        {
+          "name": "VoiceCode",
+          "exported": true
+        }
+      ],
+      "functions": [
+        {
+          "name": "voiceMeaning",
+          "exported": true,
+          "params": [
+            {
+              "name": "code",
+              "type": "string"
+            }
+          ],
+          "returns": "VoiceMeaning",
+          "async": false
+        },
+        {
+          "name": "codeForFault",
+          "exported": true,
+          "params": [
+            {
+              "name": "err",
+              "type": "unknown"
+            }
+          ],
+          "returns": "VoiceCode",
+          "async": false
+        }
+      ],
+      "constants": [
+        {
+          "name": "NOT_PASSED",
+          "exported": false,
+          "type": null
+        },
+        {
+          "name": "VOICE_CODES",
+          "exported": true,
+          "type": null
+        }
+      ],
+      "tests": [],
+      "dependencies": [
+        "@accounts/core"
+      ]
+    },
+    "packages/voice/src/setup/index.ts": {
+      "file": "packages/voice/src/setup/index.ts",
+      "lines": 13,
+      "description": "The setup part of voice sign-in: the owner's settings, the codes, and the engine types from adapter-lib.",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": null,
+      "keys": [],
+      "imports": [
+        {
+          "from": "./codes.ts",
+          "names": [
+            "VOICE_CODES",
+            "voiceMeaning",
+            "codeForFault"
+          ],
+          "typeOnly": false,
+          "reexport": true
+        },
+        {
+          "from": "./codes.ts",
+          "names": [
+            "VoiceCode",
+            "VoiceMeaning"
+          ],
+          "typeOnly": true,
+          "reexport": true
+        },
+        {
+          "from": "./settings.ts",
+          "names": [
+            "readVoiceSettings"
+          ],
+          "typeOnly": false,
+          "reexport": true
+        },
+        {
+          "from": "./settings.ts",
+          "names": [
+            "VoiceSettings"
+          ],
+          "typeOnly": true,
+          "reexport": true
+        }
+      ],
+      "exports": [
+        "VOICE_CODES",
+        "VoiceCode",
+        "VoiceMeaning",
+        "VoiceSettings",
+        "codeForFault",
+        "readVoiceSettings",
+        "voiceMeaning"
+      ],
+      "classes": [],
+      "interfaces": [],
+      "types": [],
+      "functions": [],
+      "constants": [],
+      "tests": [],
+      "dependencies": [
+        "./codes.ts",
+        "./settings.ts"
+      ]
+    },
+    "packages/voice/src/setup/settings.ts": {
+      "file": "packages/voice/src/setup/settings.ts",
+      "lines": 60,
+      "description": "The owner's settings for voice sign-in, read all at once so the owner sees every missing one together. Voice sign-in is off until the owner turns it on, and every number is the owner's: the similarity threshold comes from calibrating the speaker model on the deployment's own microphones (Voice-Analyzer tools/evaluate.py).",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": "voice.setup.settings",
+      "keys": [],
+      "imports": [
+        {
+          "from": "@accounts/core",
+          "names": [
+            "Issue",
+            "RawSettings",
+            "Result",
+            "fail",
+            "isText",
+            "issue",
+            "ok",
+            "section",
+            "wholeNumbers"
+          ],
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "VoiceSettings",
+        "readVoiceSettings"
+      ],
+      "classes": [],
+      "interfaces": [
+        {
+          "name": "VoiceSettings",
+          "exported": true,
+          "members": [
+            "threshold",
+            "maxDigitErrors",
+            "consentPurpose",
+            "allowOnlineEngines"
+          ]
+        }
+      ],
+      "types": [],
+      "functions": [
+        {
+          "name": "readVoiceSettings",
+          "exported": true,
+          "params": [
+            {
+              "name": "settings",
+              "type": "RawSettings"
+            }
+          ],
+          "returns": "Result<VoiceSettings>",
+          "async": false
+        }
+      ],
+      "constants": [
+        {
+          "name": "WHOLE",
+          "exported": false,
+          "type": null
+        }
+      ],
+      "tests": [],
+      "dependencies": [
+        "@accounts/core"
+      ]
+    },
+    "packages/voice/src/setup/types.d.ts": {
+      "file": "packages/voice/src/setup/types.d.ts",
+      "lines": 101,
+      "description": "Types for the speaker engine contract, the speech engine contract and voice liveness evidence, which adapter-lib ships as plain JavaScript (no build step, no types).",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": "voice.setup.types",
+      "keys": [],
+      "imports": [],
+      "exports": [],
+      "classes": [],
+      "interfaces": [],
+      "types": [],
+      "functions": [],
+      "constants": [],
+      "tests": [],
+      "dependencies": []
+    },
+    "packages/voice/src/verify/challenge.ts": {
+      "file": "packages/voice/src/verify/challenge.ts",
+      "lines": 58,
+      "description": "Voice challenges: before each check the person is shown a fresh random string of digits to read aloud, so a recording of their voice made earlier cannot answer it. A challenge works once and only for a short time.",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": "voice.verify.challenge",
+      "keys": [],
+      "imports": [
+        {
+          "from": "@accounts/core",
+          "names": [
+            "Documents",
+            "Result",
+            "anyObject",
+            "iso",
+            "ok",
+            "refuse"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "adapter-lib/liveness",
+          "names": [
+            "makeDigitChallenge"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "../enroll/removal.ts",
+          "names": [
+            "challengeName"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "../setup/settings.ts",
+          "names": [
+            "VoiceSettings"
+          ],
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "IssuedChallenge",
+        "issueChallenge",
+        "takeChallenge"
+      ],
+      "classes": [],
+      "interfaces": [
+        {
+          "name": "IssuedChallenge",
+          "exported": true,
+          "members": [
+            "display",
+            "spoken",
+            "endsAt"
+          ]
+        }
+      ],
+      "types": [],
+      "functions": [
+        {
+          "name": "issueChallenge",
+          "exported": true,
+          "params": [
+            {
+              "name": "docs",
+              "type": "Documents"
+            },
+            {
+              "name": "settings",
+              "type": "VoiceSettings"
+            },
+            {
+              "name": "account",
+              "type": "string"
+            }
+          ],
+          "returns": "Result<IssuedChallenge>",
+          "async": false
+        },
+        {
+          "name": "takeChallenge",
+          "exported": true,
+          "params": [
+            {
+              "name": "docs",
+              "type": "Documents"
+            },
+            {
+              "name": "account",
+              "type": "string"
+            }
+          ],
+          "returns": "Result<{ readonly kind: 'digits'; readonly expected: string }>",
+          "async": false
+        }
+      ],
+      "constants": [
+        {
+          "name": "FORMAT",
+          "exported": false,
+          "type": null
+        }
+      ],
+      "tests": [],
+      "dependencies": [
+        "../enroll/removal.ts",
+        "../setup/settings.ts",
+        "@accounts/core",
+        "adapter-lib/liveness"
+      ]
+    },
+    "packages/voice/src/verify/decide.ts": {
+      "file": "packages/voice/src/verify/decide.ts",
+      "lines": 49,
+      "description": "The decision for one voice check, and the pause after too many that did not pass. Only here are scores compared with the owner's numbers; the engines only score.",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": "voice.verify.decide",
+      "keys": [],
+      "imports": [
+        {
+          "from": "@accounts/core",
+          "names": [
+            "Result",
+            "fail",
+            "iso",
+            "issue",
+            "ok",
+            "refuse"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "adapter-lib/liveness",
+          "names": [
+            "VoiceEvidence"
+          ],
+          "typeOnly": true
+        },
+        {
+          "from": "../enroll/record.ts",
+          "names": [
+            "VoiceRecord"
+          ],
+          "typeOnly": true
+        },
+        {
+          "from": "../setup/settings.ts",
+          "names": [
+            "VoiceSettings"
+          ],
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "afterCheck",
+        "decideVoice",
+        "isPaused"
+      ],
+      "classes": [],
+      "interfaces": [],
+      "types": [],
+      "functions": [
+        {
+          "name": "decideVoice",
+          "exported": true,
+          "params": [
+            {
+              "name": "evidence",
+              "type": "VoiceEvidence"
+            },
+            {
+              "name": "rec",
+              "type": "VoiceRecord"
+            },
+            {
+              "name": "s",
+              "type": "VoiceSettings"
+            }
+          ],
+          "returns": "Result<true>",
+          "async": false
+        },
+        {
+          "name": "isPaused",
+          "exported": true,
+          "params": [
+            {
+              "name": "rec",
+              "type": "VoiceRecord"
+            },
+            {
+              "name": "nowMs",
+              "type": "number"
+            }
+          ],
+          "returns": "boolean",
+          "async": false
+        },
+        {
+          "name": "afterCheck",
+          "exported": true,
+          "params": [
+            {
+              "name": "rec",
+              "type": "VoiceRecord"
+            },
+            {
+              "name": "decided",
+              "type": "Result<true>"
+            },
+            {
+              "name": "s",
+              "type": "VoiceSettings"
+            },
+            {
+              "name": "nowMs",
+              "type": "number"
+            }
+          ],
+          "returns": "{ readonly next: VoiceRecord; readonly result: Result<true> }",
+          "async": false
+        }
+      ],
+      "constants": [],
+      "tests": [],
+      "dependencies": [
+        "../enroll/record.ts",
+        "../setup/settings.ts",
+        "@accounts/core",
+        "adapter-lib/liveness"
+      ]
+    },
+    "packages/voice/src/verify/index.ts": {
+      "file": "packages/voice/src/verify/index.ts",
+      "lines": 14,
+      "description": "The check part of voice sign-in: challenges, the decision and pause, and the voice factor a product uses.",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": null,
+      "keys": [],
+      "imports": [
+        {
+          "from": "./challenge.ts",
+          "names": [
+            "issueChallenge",
+            "takeChallenge"
+          ],
+          "typeOnly": false,
+          "reexport": true
+        },
+        {
+          "from": "./challenge.ts",
+          "names": [
+            "IssuedChallenge"
+          ],
+          "typeOnly": true,
+          "reexport": true
+        },
+        {
+          "from": "./decide.ts",
+          "names": [
+            "decideVoice",
+            "isPaused",
+            "afterCheck"
+          ],
+          "typeOnly": false,
+          "reexport": true
+        },
+        {
+          "from": "./voice-factor.ts",
+          "names": [
+            "VoiceFactor"
+          ],
+          "typeOnly": false,
+          "reexport": true
+        },
+        {
+          "from": "./voice-factor.ts",
+          "names": [
+            "VoiceFactorOptions",
+            "VoiceVerified"
+          ],
+          "typeOnly": true,
+          "reexport": true
+        }
+      ],
+      "exports": [
+        "IssuedChallenge",
+        "VoiceFactor",
+        "VoiceFactorOptions",
+        "VoiceVerified",
+        "afterCheck",
+        "decideVoice",
+        "isPaused",
+        "issueChallenge",
+        "takeChallenge"
+      ],
+      "classes": [],
+      "interfaces": [],
+      "types": [],
+      "functions": [],
+      "constants": [],
+      "tests": [],
+      "dependencies": [
+        "./challenge.ts",
+        "./decide.ts",
+        "./voice-factor.ts"
+      ]
+    },
+    "packages/voice/src/verify/voice-factor.ts": {
+      "file": "packages/voice/src/verify/voice-factor.ts",
+      "lines": 159,
+      "description": "The voice check a product uses: a person who has already signed in another way enrolls their voice, and later confirms it is them by reading a fresh challenge aloud. It is an extra check, never a way in on its own: every call needs an open session, and a check that passes opens nothing, it only says the voice matched. It is not an authenticator under NIST SP 800-63B-4, which says biometric comparison based on voice shall not be used (§ 3.2.3.2), so it never counts towards an authentication assurance level.",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": "voice.verify.voice-factor",
+      "keys": [],
+      "imports": [
+        {
+          "from": "@accounts/core",
+          "names": [
+            "Accounts",
+            "Actor",
+            "AuditLog",
+            "Clock",
+            "Documents",
+            "RawSettings",
+            "Result",
+            "Vault",
+            "iso",
+            "ok",
+            "personOnly",
+            "refuse",
+            "systemClock"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "adapter-lib/liveness",
+          "names": [
+            "collectVoiceEvidence"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "../enroll/enrollment.ts",
+          "names": [
+            "VoiceDeps",
+            "VoiceView",
+            "enrollVoice",
+            "voiceView"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "../enroll/record.ts",
+          "names": [
+            "VoiceEngines",
+            "checkEngines",
+            "consentActive",
+            "recordName"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "../enroll/removal.ts",
+          "names": [
+            "PurgeReport",
+            "forgetVoice",
+            "purgeVoices",
+            "readRecord"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "../setup/codes.ts",
+          "names": [
+            "codeForFault"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "../setup/settings.ts",
+          "names": [
+            "readVoiceSettings"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "./challenge.ts",
+          "names": [
+            "IssuedChallenge",
+            "issueChallenge",
+            "takeChallenge"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "./decide.ts",
+          "names": [
+            "afterCheck",
+            "decideVoice",
+            "isPaused"
+          ],
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "VoiceFactor",
+        "VoiceFactorOptions",
+        "VoiceVerified"
+      ],
+      "classes": [
+        {
+          "name": "VoiceFactor",
+          "exported": true,
+          "extends": [],
+          "implements": [],
+          "methods": [
+            {
+              "name": "constructor",
+              "params": [
+                {
+                  "name": "o",
+                  "type": "VoiceFactorOptions"
+                }
+              ],
+              "returns": null,
+              "async": false,
+              "static": false,
+              "kind": "Constructor"
+            },
+            {
+              "name": "#ready",
+              "params": [
+                {
+                  "name": "action",
+                  "type": "string"
+                },
+                {
+                  "name": "token",
+                  "type": "unknown"
+                },
+                {
+                  "name": "actor",
+                  "type": "Actor | null"
+                }
+              ],
+              "returns": "Result<{ account: string; deps: VoiceDeps }>",
+              "async": false,
+              "static": false,
+              "kind": "MethodDeclaration"
+            },
+            {
+              "name": "enroll",
+              "params": [
+                {
+                  "name": "token",
+                  "type": "unknown"
+                },
+                {
+                  "name": "actor",
+                  "type": "Actor"
+                },
+                {
+                  "name": "samples",
+                  "type": "readonly Uint8Array[]"
+                },
+                {
+                  "name": "evidenceRef",
+                  "type": "unknown"
+                }
+              ],
+              "returns": "Promise<Result<VoiceView>>",
+              "async": true,
+              "static": false,
+              "kind": "MethodDeclaration"
+            },
+            {
+              "name": "status",
+              "params": [
+                {
+                  "name": "token",
+                  "type": "unknown"
+                }
+              ],
+              "returns": "Result<VoiceView>",
+              "async": false,
+              "static": false,
+              "kind": "MethodDeclaration"
+            },
+            {
+              "name": "forget",
+              "params": [
+                {
+                  "name": "token",
+                  "type": "unknown"
+                },
+                {
+                  "name": "actor",
+                  "type": "Actor"
+                }
+              ],
+              "returns": "Promise<Result<true>>",
+              "async": true,
+              "static": false,
+              "kind": "MethodDeclaration"
+            },
+            {
+              "name": "purge",
+              "params": [
+                {
+                  "name": "actor",
+                  "type": "Actor"
+                }
+              ],
+              "returns": "Promise<Result<PurgeReport>>",
+              "async": true,
+              "static": false,
+              "kind": "MethodDeclaration"
+            },
+            {
+              "name": "startChallenge",
+              "params": [
+                {
+                  "name": "token",
+                  "type": "unknown"
+                },
+                {
+                  "name": "actor",
+                  "type": "Actor"
+                }
+              ],
+              "returns": "Result<IssuedChallenge>",
+              "async": false,
+              "static": false,
+              "kind": "MethodDeclaration"
+            },
+            {
+              "name": "check",
+              "params": [
+                {
+                  "name": "token",
+                  "type": "unknown"
+                },
+                {
+                  "name": "actor",
+                  "type": "Actor"
+                },
+                {
+                  "name": "audio",
+                  "type": "Uint8Array"
+                }
+              ],
+              "returns": "Promise<Result<VoiceVerified>>",
+              "async": true,
+              "static": false,
+              "kind": "MethodDeclaration"
+            },
+            {
+              "name": "#keep",
+              "params": [
+                {
+                  "name": "rec",
+                  "type": "Parameters<typeof afterCheck>[0]"
+                },
+                {
+                  "name": "decided",
+                  "type": "Result<true>"
+                },
+                {
+                  "name": "deps",
+                  "type": "VoiceDeps"
+                },
+                {
+                  "name": "account",
+                  "type": "string"
+                }
+              ],
+              "returns": "Result<VoiceVerified>",
+              "async": false,
+              "static": false,
+              "kind": "MethodDeclaration"
+            }
+          ]
+        }
+      ],
+      "interfaces": [
+        {
+          "name": "VoiceFactorOptions",
+          "exported": true,
+          "members": [
+            "accounts",
+            "store",
+            "auditLog",
+            "settings",
+            "engines",
+            "clock"
+          ]
+        },
+        {
+          "name": "VoiceVerified",
+          "exported": true,
+          "members": [
+            "account",
+            "verifiedAt"
+          ]
+        }
+      ],
+      "types": [],
+      "functions": [],
+      "constants": [],
+      "tests": [],
+      "dependencies": [
+        "../enroll/enrollment.ts",
+        "../enroll/record.ts",
+        "../enroll/removal.ts",
+        "../setup/codes.ts",
+        "../setup/settings.ts",
+        "./challenge.ts",
+        "./decide.ts",
+        "@accounts/core",
+        "adapter-lib/liveness"
+      ]
+    },
+    "packages/voice/test/voice.test.ts": {
+      "file": "packages/voice/test/voice.test.ts",
+      "lines": 209,
+      "description": "Tests of voice sign-in: the owner's settings, who may act, enrollment with consent, single-use challenges, the decision and the pause, engine failures, removal and retention, and what the audit log never holds. SIMULATED: adapter-lib's deterministic test speaker engine and a scripted speech engine; synthetic `.test` people only.",
+      "features": [
+        "accounts-voice"
+      ],
+      "address": null,
+      "keys": [],
+      "imports": [
+        {
+          "from": "node:assert/strict",
+          "names": [
+            "assert"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "node:test",
+          "names": [
+            "test"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "@accounts/core",
+          "names": [
+            "Accounts",
+            "Actor",
+            "AuditEvent",
+            "MemoryAuditLog",
+            "MemoryVault",
+            "PERSON",
+            "Result",
+            "steppingClock"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "adapter-lib/speaker",
+          "names": [
+            "testSpeakerEngine"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "adapter-lib/liveness",
+          "names": [
+            "scoreChallenge"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "adapter-lib/speech",
+          "names": [
+            "testSpeechEngine"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "../src/index.ts",
+          "names": [
+            "VOICE_CODES",
+            "VoiceFactor",
+            "VoiceEngines",
+            "readVoiceSettings",
+            "voiceMeaning"
+          ],
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "classes": [],
+      "interfaces": [],
+      "types": [],
+      "functions": [
+        {
+          "name": "wav",
+          "exported": false,
+          "params": [
+            {
+              "name": "ms",
+              "type": "number"
+            },
+            {
+              "name": "voice",
+              "type": null
+            }
+          ],
+          "returns": "Uint8Array",
+          "async": false
+        },
+        {
+          "name": "setup",
+          "exported": false,
+          "params": [
+            {
+              "name": "settings",
+              "type": "Readonly<Record<string, unknown>>"
+            },
+            {
+              "name": "over",
+              "type": "Partial<VoiceEngines>"
+            }
+          ],
+          "returns": null,
+          "async": false
+        },
+        {
+          "name": "value",
+          "exported": false,
+          "params": [
+            {
+              "name": "r",
+              "type": "Result<T>"
+            }
+          ],
+          "returns": "T",
+          "async": false
+        },
+        {
+          "name": "codes",
+          "exported": false,
+          "params": [
+            {
+              "name": "r",
+              "type": "Result<unknown>"
+            }
+          ],
+          "returns": "string[]",
+          "async": false
+        }
+      ],
+      "constants": [
+        {
+          "name": "T0",
+          "exported": false,
+          "type": null
+        },
+        {
+          "name": "VOICE",
+          "exported": false,
+          "type": null
+        },
+        {
+          "name": "SETTINGS",
+          "exported": false,
+          "type": null
+        },
+        {
+          "name": "ASSISTANT",
+          "exported": false,
+          "type": "Actor"
+        },
+        {
+          "name": "SYSTEM",
+          "exported": false,
+          "type": "Actor"
+        },
+        {
+          "name": "ada",
+          "exported": false,
+          "type": null
+        },
+        {
+          "name": "stores",
+          "exported": false,
+          "type": null
+        },
+        {
+          "name": "clips",
+          "exported": false,
+          "type": null
+        }
+      ],
+      "tests": [
+        "VOI-T001 every voice code has plain words; settings refuse until the owner sets them all",
+        "VOI-T002 only a person with an open session acts; consent is required; audio never leaves unless allowed",
+        "VOI-T003 enroll, read the challenge, pass; the voiceprint id says nothing about the account",
+        "VOI-T004 a challenge works once, ends on time, and a new one replaces the old",
+        "VOI-T005 another voice, wrong digits or a short clip do not pass; too many pause voice checks",
+        "VOI-T006 engine failures are not held against the person; ended consent stops checks",
+        "VOI-T007 removal: the person withdraws, and a purge removes ended or orphaned voices",
+        "VOI-T008 a voiceprint is never kept without its record, and nothing changes when the audit log is down"
+      ],
+      "dependencies": [
+        "../src/index.ts",
+        "@accounts/core",
+        "adapter-lib/liveness",
+        "adapter-lib/speaker",
+        "adapter-lib/speech",
         "node:assert/strict",
         "node:test"
       ]

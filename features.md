@@ -10,6 +10,7 @@ twin is `feature-map.json`, and every file is mapped in `codemap.json`.
 | [accounts-core](#accounts-core) | Accounts kept on the person's own computer: the vault and audit log ports, documents, accounts and linked sign-ins (OpenID Connect sub and email_verified), sessions and password hashes. Only a person changes an account. | 17 | 12 |
 | [accounts-email](#accounts-email) | The private-email ways in: an email address with a password, and optional magic links sent through a mail sender the product plugs in, with a rate limit per address. | 14 | 9 |
 | [accounts-telemetry](#accounts-telemetry) | Disclosed, aggregate-only telemetry: probes from adapter-lib, consent per person per probe (off by default), a meter that counts only with consent, and person-approved exports with small counts suppressed. | 14 | 9 |
+| [accounts-voice](#accounts-voice) | Voice as a second sign-in factor: enrollment with consent and a retention date, a fresh spoken digit challenge per check, the owner's thresholds, a pause after too many checks that do not pass, and an audit log of every attempt. Scores come from adapter-lib's speaker and speech engines on this computer. Proposed 5 Dec 2026; waits for the owner. | 14 | 9 |
 | [accounts-tools](#accounts-tools) | Repository tools: the code map, the feature list, the key check and the document exports (PDF, Word, plain text). | 5 | 0 |
 | [legal-notice](#legal-notice) | The legal notice at the head of every file. | 0 | 0 |
 
@@ -31,11 +32,11 @@ Accounts kept on the person's own computer: the vault and audit log ports, docum
 | `packages/core/src/base/settings.ts` | 44 | `core.base.settings` | The owner's settings: every number the accounts module needs (how long a session lasts, how hard a password is to guess, how many wrong tries pause sign-in) comes from the deployment. Nothing is chosen here; unset refuses. |
 | `packages/core/src/index.ts` | 13 |  | Accounts core: accounts kept on the person's own computer, sealed through the product's store, with sessions, passwords and an audit log of every change. Only a person changes an account. |
 | `packages/core/src/local/conformance.ts` | 55 | `core.local.conformance` | The store check a product runs against its own vault before it hands it to the accounts module: it proves the store keeps a copy, gives back exactly what it was given, replaces whole, lists and removes, and refuses what it cannot hold, without the module ever seeing how the store seals. |
-| `packages/core/src/local/documents.ts` | 114 | `core.local.documents` | Documents in the sealed store, and the audit log around every change: accounts, sessions and settings are kept as JSON, one sealed item each, and every change is written to the audit log before it is made. |
+| `packages/core/src/local/documents.ts` | 130 | `core.local.documents` | Documents in the sealed store, and the audit log around every change: accounts, sessions and settings are kept as JSON, one sealed item each, and every change is written to the audit log before it is made. |
 | `packages/core/src/local/index.ts` | 16 |  | The local part of the accounts core: the ports to the product's vault and audit log, documents in the store, the store check a product runs on its own vault, and the SIMULATED stand-ins. |
 | `packages/core/src/local/memory.ts` | 154 | `core.local.memory` | SIMULATED stand-ins for tests and demonstrations: a store that keeps items in memory (it seals nothing, so it is never used for a person's real account) and a hash-chained audit log in memory. |
 | `packages/core/src/local/port.ts` | 54 | `core.local.port` | The two things the accounts module needs from the product it runs in: a sealed store on the person's computer, and an audit log to append to. The module seals nothing itself; it uses the product's own vault, so there is one way keys are kept, not two. |
-| `packages/core/test/core.test.ts` | 210 |  | Tests of the accounts core: results, settings, who acts, the store and its check, the record, accounts, sessions and passwords. SIMULATED: a memory store and synthetic people under `.test` only. |
+| `packages/core/test/core.test.ts` | 226 |  | Tests of the accounts core: results, settings, who acts, the store and its check, the record, accounts, sessions and passwords. SIMULATED: a memory store and synthetic people under `.test` only. |
 
 ## accounts-email
 
@@ -78,6 +79,27 @@ Disclosed, aggregate-only telemetry: probes from adapter-lib, consent per person
 | `packages/telemetry/src/probe/index.ts` | 12 |  | The probe part of telemetry: the registry, the owner's settings, the codes and the disclosure. |
 | `packages/telemetry/src/probe/registry.ts` | 72 | `telemetry.probe.registry` | The probes a product runs, each checked against the probe contract before it is taken, and the telemetry codes. |
 | `packages/telemetry/test/telemetry.test.ts` | 163 |  | Tests of accounts telemetry with adapter-lib's real sign-in probe, a SIMULATED vault, audit log and exporter, and synthetic `.test` people only: settings, the registry, disclosure, consent, the meter, suppression and export. |
+
+## accounts-voice
+
+Voice as a second sign-in factor: enrollment with consent and a retention date, a fresh spoken digit challenge per check, the owner's thresholds, a pause after too many checks that do not pass, and an audit log of every attempt. Scores come from adapter-lib's speaker and speech engines on this computer. Proposed 5 Dec 2026; waits for the owner.
+
+| File | Lines | Address | What it is |
+| --- | ---: | --- | --- |
+| `packages/voice/src/enroll/enrollment.ts` | 79 | `voice.enroll.enrollment` | Enrolling a voice for an account: the person records a few clips, the speaker engine on this computer makes a voiceprint from them, and the account keeps a record of it with the consent behind it and the date it must be deleted by. Nothing is enrolled without a reference to the signed consent. |
+| `packages/voice/src/enroll/index.ts` | 15 |  | The enrollment part of voice sign-in: the kept record, enrolling with consent, and removal and retention. |
+| `packages/voice/src/enroll/record.ts` | 78 | `voice.enroll.record` | The voice record kept for an account in the product's sealed store: which voiceprint belongs to the account, the consent behind it and until when it may be kept, and the count of checks that did not pass. The voiceprint itself stays in the speaker engine's own encrypted store, under an id that says nothing about the account. |
+| `packages/voice/src/enroll/removal.ts` | 79 | `voice.enroll.removal` | Removing a voice: when the person withdraws consent, when the consent's retention date passes, or when the account is gone. The voiceprint is deleted from the speaker engine first and the record second, so a record never points at nothing while a voiceprint is still kept. |
+| `packages/voice/src/index.ts` | 14 |  | Voice sign-in: voice as a second factor for an account on this computer. Enrollment with consent and a retention date, a fresh spoken challenge per check, the owner's thresholds, a pause after too many checks that do not pass, and an audit log of every attempt. The engines that score come from adapter-lib. |
+| `packages/voice/src/setup/codes.ts` | 61 | `voice.setup.codes` | The voice sign-in code catalogue: every code the voice factor gives, in plain words a person can read. A code never carries a score, a transcript, the challenge digits or anything else that would help someone imitate a voice. |
+| `packages/voice/src/setup/index.ts` | 13 |  | The setup part of voice sign-in: the owner's settings, the codes, and the engine types from adapter-lib. |
+| `packages/voice/src/setup/settings.ts` | 60 | `voice.setup.settings` | The owner's settings for voice sign-in, read all at once so the owner sees every missing one together. Voice sign-in is off until the owner turns it on, and every number is the owner's: the similarity threshold comes from calibrating the speaker model on the deployment's own microphones (Voice-Analyzer tools/evaluate.py). |
+| `packages/voice/src/setup/types.d.ts` | 101 | `voice.setup.types` | Types for the speaker engine contract, the speech engine contract and voice liveness evidence, which adapter-lib ships as plain JavaScript (no build step, no types). |
+| `packages/voice/src/verify/challenge.ts` | 58 | `voice.verify.challenge` | Voice challenges: before each check the person is shown a fresh random string of digits to read aloud, so a recording of their voice made earlier cannot answer it. A challenge works once and only for a short time. |
+| `packages/voice/src/verify/decide.ts` | 49 | `voice.verify.decide` | The decision for one voice check, and the pause after too many that did not pass. Only here are scores compared with the owner's numbers; the engines only score. |
+| `packages/voice/src/verify/index.ts` | 14 |  | The check part of voice sign-in: challenges, the decision and pause, and the voice factor a product uses. |
+| `packages/voice/src/verify/voice-factor.ts` | 159 | `voice.verify.voice-factor` | The voice check a product uses: a person who has already signed in another way enrolls their voice, and later confirms it is them by reading a fresh challenge aloud. It is an extra check, never a way in on its own: every call needs an open session, and a check that passes opens nothing, it only says the voice matched. It is not an authenticator under NIST SP 800-63B-4, which says biometric comparison based on voice shall not be used (§ 3.2.3.2), so it never counts towards an authentication assurance level. |
+| `packages/voice/test/voice.test.ts` | 209 |  | Tests of voice sign-in: the owner's settings, who may act, enrollment with consent, single-use challenges, the decision and the pause, engine failures, removal and retention, and what the audit log never holds. SIMULATED: adapter-lib's deterministic test speaker engine and a scripted speech engine; synthetic `.test` people only. |
 
 ## accounts-tools
 

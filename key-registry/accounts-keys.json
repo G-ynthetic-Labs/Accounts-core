@@ -1,9 +1,10 @@
 {
-  "about": "Every test key of Accounts-core (ACC-T### core, EML-T### email, TEL-T### telemetry): each test's name starts with its key, listed here in the same commit. A key is never reused; a red test is never weakened, skipped or deleted.",
+  "about": "Every test key of Accounts-core (ACC-T### core, EML-T### email, TEL-T### telemetry, VOI-T### voice): each test's name starts with its key, listed here in the same commit. A key is never reused; a red test is never weakened, skipped or deleted.",
   "prefixes": [
     "ACC-T",
     "EML-T",
-    "TEL-T"
+    "TEL-T",
+    "VOI-T"
   ],
   "keys": [
     {
@@ -85,6 +86,11 @@
       "key": "ACC-T016",
       "test": "packages/core/test/core.test.ts",
       "says": "a person may name an account; control characters and long names are refused"
+    },
+    {
+      "key": "ACC-T017",
+      "test": "packages/core/test/core.test.ts",
+      "says": "a change that waits is recorded first, and a step that throws is recorded as refused"
     },
     {
       "key": "EML-T001",
@@ -190,6 +196,46 @@
       "key": "TEL-T009",
       "test": "packages/telemetry/test/telemetry.test.ts",
       "says": "when the exporter fails nothing is lost; a batch with every series suppressed is dropped, never sent"
+    },
+    {
+      "key": "VOI-T001",
+      "test": "packages/voice/test/voice.test.ts",
+      "says": "every voice code has plain words; settings refuse until the owner sets them all"
+    },
+    {
+      "key": "VOI-T002",
+      "test": "packages/voice/test/voice.test.ts",
+      "says": "only a person with an open session acts; consent is required; audio never leaves unless allowed"
+    },
+    {
+      "key": "VOI-T003",
+      "test": "packages/voice/test/voice.test.ts",
+      "says": "enroll, read the challenge, pass; the voiceprint id says nothing about the account"
+    },
+    {
+      "key": "VOI-T004",
+      "test": "packages/voice/test/voice.test.ts",
+      "says": "a challenge works once, ends on time, and a new one replaces the old"
+    },
+    {
+      "key": "VOI-T005",
+      "test": "packages/voice/test/voice.test.ts",
+      "says": "another voice, wrong digits or a short clip do not pass; too many pause voice checks"
+    },
+    {
+      "key": "VOI-T006",
+      "test": "packages/voice/test/voice.test.ts",
+      "says": "engine failures are not held against the person; ended consent stops checks"
+    },
+    {
+      "key": "VOI-T007",
+      "test": "packages/voice/test/voice.test.ts",
+      "says": "removal: the person withdraws, and a purge removes ended or orphaned voices"
+    },
+    {
+      "key": "VOI-T008",
+      "test": "packages/voice/test/voice.test.ts",
+      "says": "a voiceprint is never kept without its record, and nothing changes when the audit log is down"
     }
   ]
 }

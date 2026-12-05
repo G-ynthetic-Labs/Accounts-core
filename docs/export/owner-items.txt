@@ -25,17 +25,32 @@ None of these is set:
 -   Magic links: enabled, linkBase, productName, linkMinutes, maxSends, windowMinutes.
 -   Sign-in connectors: clockSkewSeconds.
 -   Telemetry: enabled, exportIntervalDays, suppressionThreshold.
+-   Voice:
+    -   enabled.
+    -   threshold: calibrated with Voice-Analyzer tools/evaluate.py on recordings from the
+        deployment's own microphones.
+    -   challengeDigits, challengeSeconds, maxDigitErrors, minSpeechMs.
+    -   lockoutThreshold, lockoutMinutes.
+    -   retentionDays: the published retention schedule.
+    -   consentPurpose: the words the signed release names.
+    -   allowOnlineEngines.
 
 Decisions
 
--   Feature names: accounts-core, accounts-email, accounts-telemetry, accounts-tools. In
-    connectors-lib: sign-in-google, sign-in-apple, sign-in-github. These are proposed, and a new
-    feature name needs your word.
+-   Feature names: accounts-core, accounts-email, accounts-telemetry, accounts-voice,
+    accounts-tools. In connectors-lib: sign-in-google, sign-in-apple, sign-in-github. These are
+    proposed, and a new feature name needs your word.
 -   Privacy notice: any telemetry needs the privacy notice rewritten and reviewed by the lawyer
     before it ships. The current custom-agent notice says "no telemetry".
 -   Poly's credential-check probe (adapter-lib domains/poly/telemetry.js) is proposed. Turning it on
     is your call.
 -   Contract §12, account sign-in: this connectors-lib amendment is proposed and awaits your word.
+-   Voice sign-in and NIST. NIST SP 800-63B-4 § 3.2.3.2 says voice comparison shall not be used.
+    Voice is built as an added check that never counts as a NIST factor. Offering it to an agency is
+    your call.
+-   Voice consent release. The written release and the retention schedule need the lawyer's review
+    before enrollment is offered. Laws to check include Illinois BIPA, Texas CUBI, Washington RCW
+    19.375 and Oregon's OCPA.
 -   The pin: Agent-Advocate-core pinning Accounts-core, and running the vault conformance check
     against Poly's vault.
 

@@ -9,6 +9,7 @@
     "accounts-core",
     "accounts-email",
     "accounts-telemetry",
+    "accounts-voice",
     "accounts-tools",
     "legal-notice"
   ],
@@ -18,12 +19,14 @@
     "accounts-email": "The private-email ways in: an email address with a password, and optional magic links sent through a mail sender the product plugs in, with a rate limit per address.",
     "accounts-telemetry": "Disclosed, aggregate-only telemetry: probes from adapter-lib, consent per person per probe (off by default), a meter that counts only with consent, and person-approved exports with small counts suppressed.",
     "accounts-tools": "Repository tools: the code map, the feature list, the key check and the document exports (PDF, Word, plain text).",
+    "accounts-voice": "Voice as a second sign-in factor: enrollment with consent and a retention date, a fresh spoken digit challenge per check, the owner's thresholds, a pause after too many checks that do not pass, and an audit log of every attempt. Scores come from adapter-lib's speaker and speech engines on this computer. Proposed 5 Dec 2026; waits for the owner.",
     "legal-notice": "The legal notice at the head of every file."
   },
   "modules": {
     "core": { "parts": 3, "n": 4 },
     "email": { "parts": 3, "n": 3 },
-    "telemetry": { "parts": 3, "n": 3 }
+    "telemetry": { "parts": 3, "n": 3 },
+    "voice": { "parts": 3, "n": 3 }
   },
   "x-modules": "POL-CODE-002: every package is a 1x3xn module. Each source file under packages/<module>/src/<part>/ carries `@address <module>.<part>.<sub>`; the code map checks three parts with the same n each.",
   "codeMap": "codemap.json",
@@ -33,8 +36,8 @@
     "packages",
     "tools"
   ],
-  "testKeyPrefixes": ["ACC-T", "EML-T", "TEL-T"],
-  "x-testKeyPrefixes": "ACC-T for @accounts/core, EML-T for @accounts/email, TEL-T for @accounts/telemetry.",
+  "testKeyPrefixes": ["ACC-T", "EML-T", "TEL-T", "VOI-T"],
+  "x-testKeyPrefixes": "ACC-T for @accounts/core, EML-T for @accounts/email, TEL-T for @accounts/telemetry, VOI-T for @accounts/voice.",
   "keyRegistry": "key-registry/accounts-keys.json",
   "documents": [
     "docs/design.md",
