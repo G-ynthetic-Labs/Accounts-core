@@ -7640,7 +7640,7 @@
     },
     "tools/code-map.mjs": {
       "file": "tools/code-map.mjs",
-      "lines": 155,
+      "lines": 157,
       "description": "The code map: `codemap.json` holds one map per code file (description, features, address, keys, imports, exports, classes with their methods, interfaces, types, functions, constants, tests and dependencies); the feature map (`feature-map.json`, which files carry each feature and which address each holds) and its readable twin (`features.md`). `--check` fails when any of the three is out of date, a code file has no `@feature` or one not in `repo.json`, a file is longer than `repo.json` → `maxLines`, or a package breaks the 1x3xn shape.",
       "features": [
         "accounts-tools"
@@ -7669,7 +7669,8 @@
           "names": [
             "basename",
             "extname",
-            "join"
+            "join",
+            "resolve"
           ],
           "typeOnly": false
         },
@@ -7808,6 +7809,11 @@
       ],
       "constants": [
         {
+          "name": "ROOT_AT",
+          "exported": false,
+          "type": null
+        },
+        {
           "name": "ROOT",
           "exported": false,
           "type": null
@@ -7889,7 +7895,7 @@
     },
     "tools/docs.mjs": {
       "file": "tools/docs.mjs",
-      "lines": 45,
+      "lines": 47,
       "description": "The document exports: every document a person reads, as Word (.docx, which Google Docs opens), PDF and plain text.",
       "features": [
         "accounts-tools"
@@ -7917,7 +7923,8 @@
           "from": "node:path",
           "names": [
             "basename",
-            "join"
+            "join",
+            "resolve"
           ],
           "typeOnly": false
         }
@@ -7945,6 +7952,11 @@
         }
       ],
       "constants": [
+        {
+          "name": "ROOT_AT",
+          "exported": false,
+          "type": null
+        },
         {
           "name": "ROOT",
           "exported": false,
@@ -8029,7 +8041,7 @@
     },
     "tools/keys.mjs": {
       "file": "tools/keys.mjs",
-      "lines": 41,
+      "lines": 43,
       "description": "The key check: every test name starts with its key (one of repo.json → testKeyPrefixes), every key is listed once in the key registry against the file that holds it, and every listed key is still a test.",
       "features": [
         "accounts-tools"
@@ -8049,7 +8061,8 @@
         {
           "from": "node:path",
           "names": [
-            "join"
+            "join",
+            "resolve"
           ],
           "typeOnly": false
         }
@@ -8073,6 +8086,11 @@
         }
       ],
       "constants": [
+        {
+          "name": "ROOT_AT",
+          "exported": false,
+          "type": null
+        },
         {
           "name": "ROOT",
           "exported": false,
@@ -8127,7 +8145,7 @@
     },
     "tools/markers.mjs": {
       "file": "tools/markers.mjs",
-      "lines": 38,
+      "lines": 40,
       "description": "The internal-words check: none of the words in `repo.json` → `internalMarkers` appears in anything a person can read, which here is every code's plain words (`says: '…'`), every package's description and every document.",
       "features": [
         "accounts-tools"
@@ -8146,7 +8164,8 @@
         {
           "from": "node:path",
           "names": [
-            "join"
+            "join",
+            "resolve"
           ],
           "typeOnly": false
         }
@@ -8170,6 +8189,11 @@
         }
       ],
       "constants": [
+        {
+          "name": "ROOT_AT",
+          "exported": false,
+          "type": null
+        },
         {
           "name": "ROOT",
           "exported": false,

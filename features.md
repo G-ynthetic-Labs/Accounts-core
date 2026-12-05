@@ -107,11 +107,11 @@ Repository tools: the code map, the feature list, the key check and the document
 
 | File | Lines | Address | What it is |
 | --- | ---: | --- | --- |
-| `tools/code-map.mjs` | 155 |  | The code map: `codemap.json` holds one map per code file (description, features, address, keys, imports, exports, classes with their methods, interfaces, types, functions, constants, tests and dependencies); the feature map (`feature-map.json`, which files carry each feature and which address each holds) and its readable twin (`features.md`). `--check` fails when any of the three is out of date, a code file has no `@feature` or one not in `repo.json`, a file is longer than `repo.json` → `maxLines`, or a package breaks the 1x3xn shape. |
-| `tools/docs.mjs` | 45 |  | The document exports: every document a person reads, as Word (.docx, which Google Docs opens), PDF and plain text. |
+| `tools/code-map.mjs` | 157 |  | The code map: `codemap.json` holds one map per code file (description, features, address, keys, imports, exports, classes with their methods, interfaces, types, functions, constants, tests and dependencies); the feature map (`feature-map.json`, which files carry each feature and which address each holds) and its readable twin (`features.md`). `--check` fails when any of the three is out of date, a code file has no `@feature` or one not in `repo.json`, a file is longer than `repo.json` → `maxLines`, or a package breaks the 1x3xn shape. |
+| `tools/docs.mjs` | 47 |  | The document exports: every document a person reads, as Word (.docx, which Google Docs opens), PDF and plain text. |
 | `tools/features-md.mjs` | 48 |  | The readable feature list, `features.md`: each feature with what it covers, the files that carry it (with their one-line descriptions and line counts) and the addresses it holds, written from the same data as `feature-map.json`. |
-| `tools/keys.mjs` | 41 |  | The key check: every test name starts with its key (one of repo.json → testKeyPrefixes), every key is listed once in the key registry against the file that holds it, and every listed key is still a test. |
-| `tools/markers.mjs` | 38 |  | The internal-words check: none of the words in `repo.json` → `internalMarkers` appears in anything a person can read, which here is every code's plain words (`says: '…'`), every package's description and every document. |
+| `tools/keys.mjs` | 43 |  | The key check: every test name starts with its key (one of repo.json → testKeyPrefixes), every key is listed once in the key registry against the file that holds it, and every listed key is still a test. |
+| `tools/markers.mjs` | 40 |  | The internal-words check: none of the words in `repo.json` → `internalMarkers` appears in anything a person can read, which here is every code's plain words (`says: '…'`), every package's description and every document. |
 
 ## legal-notice
 

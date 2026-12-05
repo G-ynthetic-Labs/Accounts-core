@@ -9,9 +9,11 @@
  * @feature accounts-tools
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
-const ROOT = join(import.meta.dirname, '..');
+// `--root <folder>` runs the tool on another repository that keeps the same layout (one that pins this one).
+const ROOT_AT = process.argv.indexOf('--root');
+const ROOT = ROOT_AT > 0 ? resolve(process.argv[ROOT_AT + 1] ?? '.') : join(import.meta.dirname, '..');
 const repo = JSON.parse(readFileSync(join(ROOT, 'repo.json'), 'utf8'));
 const reg = JSON.parse(readFileSync(join(ROOT, repo.keyRegistry), 'utf8'));
 const prefixes = repo.testKeyPrefixes;
