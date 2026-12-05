@@ -45,9 +45,10 @@ Decisions
 -   Poly's credential-check probe (adapter-lib domains/poly/telemetry.js) is proposed. Turning it on
     is your call.
 -   Contract §12, account sign-in: this connectors-lib amendment is proposed and awaits your word.
--   Voice sign-in and NIST. NIST SP 800-63B-4 § 3.2.3.2 says voice comparison shall not be used.
-    Voice is built as an added check that never counts as a NIST factor. Offering it to an agency is
-    your call.
+-   Voice sign-in and NIST (decided 5 Dec 2026). NIST SP 800-63B-4 § 3.2.3.2 says voice comparison
+    shall not be used. Voice is built as an added check that never counts as a NIST factor, and it
+    goes in private, non-government apps only; it is not offered in government or agency
+    deployments.
 -   Voice consent release. The written release and the retention schedule need the lawyer's review
     before enrollment is offered. Laws to check include Illinois BIPA, Texas CUBI, Washington RCW
     19.375 and Oregon's OCPA.

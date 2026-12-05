@@ -30,6 +30,6 @@ Status marks: **done**, **in progress**, **next**, **waits on the owner**.
 | 7 | Agent-Advocate-core pins Accounts-core; vault conformance against `@poly/vault` | next | Agent-Advocate-core |
 | 8 | Sign-in screens (in the shared screen kit) | next | agent-screen-kit; show first |
 | 9 | Registrations, numbers, feature names, privacy notice | waits on the owner | `docs/owner-items.md` |
-| 10 | Voice as an extra check: enrollment with consent and retention, single-use spoken challenges, the owner's thresholds, pause, purge, audit | done | `packages/voice`; engines in adapter-lib PR #14 |
+| 10 | Voice as an extra check: enrollment with consent and retention, single-use spoken challenges, the owner's thresholds, pause, purge, audit; private, non-government apps only (NIST SP 800-63B-4 § 3.2.3.2) | done | `packages/voice`; engines in adapter-lib PR #14 |
 | 11 | Spoof detection for synthetic speech, scored in Voice-Analyzer and decided here | next | Voice-Analyzer, adapter-lib, here |
 | 12 | Voice numbers calibrated on real recordings; consent release reviewed by the lawyer | waits on the owner | `docs/owner-items.md` |

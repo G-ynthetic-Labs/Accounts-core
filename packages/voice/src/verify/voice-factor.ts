@@ -5,7 +5,7 @@
  * confirms it is them by reading a fresh challenge aloud. It is an extra check, never a way in on its own: every
  * call needs an open session, and a check that passes opens nothing, it only says the voice matched. It is not an
  * authenticator under NIST SP 800-63B-4, which says biometric comparison based on voice shall not be used (§ 3.2.3.2),
- * so it never counts towards an authentication assurance level.
+ * so it never counts towards an authentication assurance level. It is for private, non-government apps only.
  *
  * Spec: docs/design.md § Voice sign-in · D-145, D-208 (a person decides)
  * Source of truth: the product's sealed store and audit log; the owner's settings (`voice`); the product's engines

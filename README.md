@@ -44,7 +44,7 @@ document in `docs/` as Word, PDF and plain text into `docs/export/` (needs pando
 - `GOALS.md`: goals, what is built, next steps.
 
 ## Status
-- Voice sign-in (`@accounts/voice`) is built as an added check. It is never a NIST 800-63 factor (see `docs/design.md`).
+- Voice sign-in (`@accounts/voice`) is built as an added check. It is never a NIST 800-63 factor and is offered in private, non-government apps only (see `docs/design.md`).
 - The four packages are built, with 46 keyed tests on a simulated vault, audit log, outbox and exporter.
 - Sign-in connectors are merged in connectors-lib; the probe contract and sign-in probe are merged in adapter-lib.
 - Every number is the owner's and refuses until set. Next: Agent-Advocate-core pins this repository and runs the vault

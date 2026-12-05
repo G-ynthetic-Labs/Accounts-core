@@ -7033,7 +7033,7 @@
     "packages/voice/src/verify/voice-factor.ts": {
       "file": "packages/voice/src/verify/voice-factor.ts",
       "lines": 159,
-      "description": "The voice check a product uses: a person who has already signed in another way enrolls their voice, and later confirms it is them by reading a fresh challenge aloud. It is an extra check, never a way in on its own: every call needs an open session, and a check that passes opens nothing, it only says the voice matched. It is not an authenticator under NIST SP 800-63B-4, which says biometric comparison based on voice shall not be used (§ 3.2.3.2), so it never counts towards an authentication assurance level.",
+      "description": "The voice check a product uses: a person who has already signed in another way enrolls their voice, and later confirms it is them by reading a fresh challenge aloud. It is an extra check, never a way in on its own: every call needs an open session, and a check that passes opens nothing, it only says the voice matched. It is not an authenticator under NIST SP 800-63B-4, which says biometric comparison based on voice shall not be used (§ 3.2.3.2), so it never counts towards an authentication assurance level. It is for private, non-government apps only.",
       "features": [
         "accounts-voice"
       ],

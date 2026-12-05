@@ -134,8 +134,8 @@ Accounts-core holds no adapters and no connectors. A product wires them together
 - **An extra check, never a way in on its own.** Every call needs an open session from another way in. A check
   that passes opens nothing; it says the voice matched, and the product decides what that unlocks.
 - **Not a NIST authenticator.** NIST SP 800-63B-4 § 3.2.3.2 says biometric comparison based on voice shall not be used.
-  So this check never counts towards an authentication assurance level. For agency deployments that follow NIST
-  800-63, it is an added step on top of a factor NIST accepts.
+  So this check never counts towards an authentication assurance level. Decided 5 Dec 2026: voice sign-in is offered
+  in private, non-government apps only. It is not offered in government or agency deployments that follow NIST 800-63.
 - **Where the parts live.**
   - adapter-lib scores: its speaker engine and speech engine, and its voice liveness evidence.
   - Accounts-core decides.
