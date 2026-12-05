@@ -11,7 +11,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Accounts, type Actor, type AuditEvent, MemoryAuditLog, MemoryVault, PERSON, type Result, steppingClock } from '@accounts/core';
+import { Accounts, type Actor, type AuditEvent, Documents, MemoryAuditLog, MemoryVault, PERSON, type Result, Sessions, steppingClock } from '@accounts/core';
 import { testSpeakerEngine } from 'adapter-lib/speaker';
 import { scoreChallenge } from 'adapter-lib/liveness';
 import { testSpeechEngine } from 'adapter-lib/speech';
@@ -206,4 +206,49 @@ test('VOI-T008 a voiceprint is never kept without its record, and nothing change
   d.auditLog.goDown();
   assert.deepEqual(codes(await d.voice.enroll(d.token, PERSON, clips, 'consent-doc-1')), ['A402']);
   assert.deepEqual(d.store.names().filter((n) => n.startsWith('voice-')), []);
+});
+
+test('VOI-T009 training: the person adds recordings as often as they like; another voice, a pause or ended consent is refused', async () => {
+  const s = setup();
+  assert.deepEqual(codes(await s.voice.train(s.token, PERSON, [wav(3000)])), ['V200']);
+  value(await s.voice.enroll(s.token, PERSON, clips, 'consent-doc-1'));
+  assert.deepEqual(codes(await s.voice.train(s.token, ASSISTANT, [wav(3000)])), ['A110']);
+  assert.deepEqual(codes(await s.voice.train('no-such-session', PERSON, [wav(3000)])), ['A300']);
+  assert.equal(value(await s.voice.train(s.token, PERSON, [wav(3000)])).recordings, 4);
+  assert.equal(value(await s.voice.train(s.token, PERSON, [wav(3000), wav(3000)])).recordings, 6);
+  assert.deepEqual(codes(await s.voice.train(s.token, PERSON, [wav(3000, 'voice:bo')])), ['V202'], 'someone else is never added');
+  assert.deepEqual(codes(await s.voice.train(s.token, PERSON, [])), ['V202']);
+  for (let i = 0; i < 3; i += 1) {
+    value(s.voice.startChallenge(s.token, PERSON));
+    s.said.text = 'nothing';
+    await s.voice.check(s.token, PERSON, wav(2000));
+  }
+  assert.deepEqual(codes(await s.voice.train(s.token, PERSON, [wav(3000)])), ['V302'], 'a pause cannot be trained away');
+  s.clock.advance(365 * 86_400_000);
+  const again = value(s.accounts.signIn(ada, PERSON, { create: false })).session.token;
+  assert.deepEqual(codes(await s.voice.train(again, PERSON, [wav(3000)])), ['V203']);
+  const actions = s.auditLog.entries().map((e) => `${e.body.action}:${e.body.stage}`).filter((a) => a.startsWith('voice-train'));
+  assert.ok(actions.includes('voice-train:done') && actions.includes('voice-train:refused'));
+});
+
+test('VOI-T010 a service can give its own sessions and people: any app\'s people can use the voice check', async () => {
+  const store = new MemoryVault();
+  const auditLog = new MemoryAuditLog<AuditEvent>();
+  const clock = steppingClock(T0, 0);
+  const sessions = new Sessions(new Documents(store, auditLog, clock), SETTINGS);
+  const people = new Set(['acct-0a1b2c3d4e5f60718293a4b5c6d7e8f9']);
+  const accounts = { sessions, has: (id: string) => people.has(id) };
+  const said = { text: '' };
+  const speech = { ...testSpeechEngine, async transcribe() { return { text: said.text, durationMs: 2000 }; } };
+  const engines: VoiceEngines = { speaker: { engine: testSpeakerEngine, ctx: { store: 'service-store' } }, speech: { engine: speech, ctx: {} } };
+  const voice = new VoiceFactor({ accounts, store, auditLog, settings: SETTINGS, engines, clock });
+  const [person] = [...people];
+  const token = value(sessions.create(person ?? '')).token;
+  value(await voice.enroll(token, PERSON, clips, 'consent-doc-1'));
+  const c = value(voice.startChallenge(token, PERSON));
+  said.text = c.spoken;
+  assert.equal(value(await voice.check(token, PERSON, wav(2000))).account, person);
+  assert.deepEqual(value(await voice.purge(SYSTEM)), { removed: [], failed: [] });
+  people.clear();
+  assert.deepEqual(value(await voice.purge(SYSTEM)).removed, [person], 'a person the service no longer has is removed');
 });

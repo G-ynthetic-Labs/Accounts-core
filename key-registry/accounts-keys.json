@@ -236,6 +236,16 @@
       "key": "VOI-T008",
       "test": "packages/voice/test/voice.test.ts",
       "says": "a voiceprint is never kept without its record, and nothing changes when the audit log is down"
+    },
+    {
+      "key": "VOI-T009",
+      "test": "packages/voice/test/voice.test.ts",
+      "says": "training: the person adds recordings as often as they like; another voice, a pause or ended consent is refused"
+    },
+    {
+      "key": "VOI-T010",
+      "test": "packages/voice/test/voice.test.ts",
+      "says": "a service can give its own sessions and people: any app's people can use the voice check"
     }
   ]
 }

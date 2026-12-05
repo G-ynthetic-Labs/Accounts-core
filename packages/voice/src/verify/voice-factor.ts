@@ -12,7 +12,7 @@
  * @feature accounts-voice
  * @address voice.verify.voice-factor
  *
- * How it works. Every call takes the session token first and checks it, then who is acting (only a person enrolls,
+ * How it works. Every call takes the session token first and checks it, then who is acting (only a person enrolls, trains,
  * removes, asks for a challenge or is checked; a purge may also be run by the system on a schedule, because deleting
  * on time is required), then the owner's settings and the engines (contract, and audio stays on this computer unless
  * the owner allows otherwise). `check` refuses while paused (V302) or when consent has ended (V203), then, in one
@@ -23,9 +23,9 @@
  * the person. Any other error is a bug: it is recorded as refused (A400) and thrown. Scores and transcripts are never returned or
  * written to the audit log; only codes are.
  */
-import { type Accounts, type Actor, type AuditLog, type Clock, Documents, type RawSettings, type Result, type Vault, iso, ok, personOnly, refuse, systemClock } from '@accounts/core';
+import { type Actor, type AuditLog, type Clock, Documents, type RawSettings, type Result, type Vault, iso, ok, personOnly, refuse, systemClock } from '@accounts/core';
 import { collectVoiceEvidence } from 'adapter-lib/liveness';
-import { type VoiceDeps, type VoiceView, enrollVoice, voiceView } from '../enroll/enrollment.ts';
+import { type VoiceDeps, type VoiceTrained, type VoiceView, enrollVoice, trainVoice, voiceView } from '../enroll/enrollment.ts';
 import { type VoiceEngines, checkEngines, consentActive, recordName } from '../enroll/record.ts';
 import { type PurgeReport, forgetVoice, purgeVoices, readRecord } from '../enroll/removal.ts';
 import { codeForFault } from '../setup/codes.ts';
@@ -33,8 +33,17 @@ import { readVoiceSettings } from '../setup/settings.ts';
 import { type IssuedChallenge, issueChallenge, takeChallenge } from './challenge.ts';
 import { afterCheck, decideVoice, isPaused } from './decide.ts';
 
+/**
+ * Who is signed in, and which accounts exist. Accounts-core's `Accounts` fits as it is; a service that checks voices
+ * for another product's people gives its own sessions (Accounts-core's `Sessions`) and its own list of people.
+ */
+export interface VoiceAccounts {
+  readonly sessions: { validate(token: unknown): Result<string> };
+  has(account: string): boolean;
+}
+
 export interface VoiceFactorOptions {
-  readonly accounts: Accounts;
+  readonly accounts: VoiceAccounts;
   readonly store: Vault;
   readonly auditLog: AuditLog;
   readonly settings: RawSettings;
@@ -49,7 +58,7 @@ export interface VoiceVerified {
 }
 
 export class VoiceFactor {
-  readonly #accounts: Accounts;
+  readonly #accounts: VoiceAccounts;
   readonly #docs: Documents;
   readonly #settings: RawSettings;
   readonly #engines: VoiceEngines;
@@ -82,6 +91,12 @@ export class VoiceFactor {
     return r.ok ? enrollVoice(r.value.deps, r.value.account, samples, evidenceRef) : r;
   }
 
+  /** Adds recordings to the signed-in person's enrolled voice; they may train as often as they like. */
+  async train(token: unknown, actor: Actor, samples: readonly Uint8Array[]): Promise<Result<VoiceTrained>> {
+    const r = this.#ready('voice-train', token, actor);
+    return r.ok ? trainVoice(r.value.deps, r.value.account, samples) : r;
+  }
+
   /** What a screen may show about the signed-in account's voice. */
   status(token: unknown): Result<VoiceView> {
     const account = this.#accounts.sessions.validate(token);
@@ -105,7 +120,7 @@ export class VoiceFactor {
       const who = personOnly(actor);
       if (!who.ok) return this.#docs.refused('voice-purge', null, who);
     }
-    return purgeVoices({ docs: this.#docs, engines: this.#engines });
+    return purgeVoices({ docs: this.#docs, engines: this.#engines }, (account) => this.#accounts.has(account));
   }
 
   /** A fresh challenge for the signed-in person to read aloud. */

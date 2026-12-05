@@ -5,7 +5,7 @@
  * voiceprint from them, and the account keeps a record of it with the consent behind it and the date it must be
  * deleted by. Nothing is enrolled without a reference to the signed consent.
  *
- * Spec: docs/design.md § Voice sign-in › Enrollment · Illinois BIPA 740 ILCS 14/15 (written release, retention
+ * Spec: docs/design.md § Voice sign-in › Enrollment, Training · Illinois BIPA 740 ILCS 14/15 (written release, retention
  * schedule) as engineering guidance, not legal advice
  * Source of truth: the product's sealed store (`voice-…`); the speaker engine's own store for the voiceprint
  * @feature accounts-voice
@@ -17,11 +17,19 @@
  * engine can check the clips are one voice), then writes the record. If the record cannot be written, the new
  * voiceprint is deleted again so no voiceprint is ever kept without its record. An engine failure becomes a voice
  * code (`codeForFault`). `voiceView` is what a screen may show: never the voiceprint id or a score.
+ *
+ * Training: the person adds recordings whenever they like, so the voiceprint learns how they sound on other days,
+ * microphones and rooms. `trainVoice` reads the record (V200), refuses while the voice is paused after checks that did
+ * not pass (V302, so a pause cannot be trained away) or when consent has ended (V203), and refuses empty recordings
+ * (V202). Inside one audited change it asks the engine to add them with the owner's threshold; the engine refuses a
+ * recording that does not match the enrolled voice, so someone else is never added (V202). The record is unchanged:
+ * the voiceprint lives in the engine and the record only points at it.
  */
 import { type Documents, type Result, iso, ok, refuse } from '@accounts/core';
 import { codeForFault } from '../setup/codes.ts';
 import type { VoiceSettings } from '../setup/settings.ts';
-import { VOICE_FORMAT, type VoiceEngines, type VoiceRecord, newSpeakerId, recordName } from './record.ts';
+import { VOICE_FORMAT, type VoiceEngines, type VoiceRecord, consentActive, newSpeakerId, recordName } from './record.ts';
+import { readRecord } from './removal.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -75,5 +83,34 @@ export async function enrollVoice(deps: VoiceDeps, account: string, samples: rea
       return w;
     }
     return ok(voiceView(record, now));
+  });
+}
+
+/** How many recordings the voiceprint holds after training, and what a screen may show. */
+export interface VoiceTrained extends VoiceView {
+  readonly recordings: number;
+}
+
+/** Adds `samples` (WAV clips) to the enrolled voice of `account`. */
+export async function trainVoice(deps: VoiceDeps, account: string, samples: readonly Uint8Array[]): Promise<Result<VoiceTrained>> {
+  const { docs, settings, engines } = deps;
+  const rec = readRecord(docs, account);
+  if (!rec.ok) return docs.refused('voice-train', account, rec);
+  const now = docs.clock.now();
+  if (voiceView(rec.value, now).pausedUntil !== null) return docs.refused('voice-train', account, refuse('V302', '/voice'));
+  if (!consentActive(rec.value, now)) return docs.refused('voice-train', account, refuse('V203', '/voice'));
+  if (samples.length === 0 || samples.some((s) => !(s instanceof Uint8Array) || s.length === 0)) {
+    return docs.refused('voice-train', account, refuse('V202', '/samples'));
+  }
+  return docs.changeAsync('voice-train', account, async () => {
+    try {
+      const out = await engines.speaker.engine.addSamples({
+        ...engines.speaker.ctx, speakerId: rec.value.speakerId, samples, threshold: settings.threshold,
+      });
+      return ok(Object.freeze({ ...voiceView(rec.value, now), recordings: out.samples }));
+    } catch (err) {
+      const code = codeForFault(err);
+      return refuse(code === 'V200' ? 'V111' : code, '/samples');
+    }
   });
 }

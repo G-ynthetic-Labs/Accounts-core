@@ -9,7 +9,7 @@
  */
 export { VOICE_FORMAT, recordName, newSpeakerId, parseVoiceRecord, consentActive, checkEngines } from './record.ts';
 export type { VoiceRecord, VoiceEngines } from './record.ts';
-export { enrollVoice, voiceView } from './enrollment.ts';
-export type { VoiceDeps, VoiceView } from './enrollment.ts';
+export { enrollVoice, trainVoice, voiceView } from './enrollment.ts';
+export type { VoiceDeps, VoiceTrained, VoiceView } from './enrollment.ts';
 export { challengeName, readRecord, forgetVoice, purgeVoices } from './removal.ts';
 export type { RemovalDeps, PurgeReport } from './removal.ts';

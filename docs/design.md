@@ -153,6 +153,24 @@ Accounts-core holds no adapters and no connectors. A product wires them together
   that did not pass.
 - If the record cannot be written, the new voiceprint is deleted again.
 
+### Training
+
+- The person adds recordings whenever they like (`train`), so the voiceprint learns how they sound on other days,
+  microphones and rooms. Only a person with an open session trains.
+- The speaker engine checks each recording against the enrolled voice with the owner's `threshold` and refuses one
+  that does not match (V202), so a recording of someone else is never added.
+- Training is refused while voice checks are paused (V302), so a pause cannot be trained away, and once consent has
+  ended (V203).
+- The record does not change: the voiceprint lives in the engine, and the record only points at it.
+
+### A service for other products' people
+
+`VoiceFactor` takes `accounts`: anything with `sessions.validate(token)` and `has(account)`. Accounts-core's
+`Accounts` fits as it is. A service that checks voices for another product's people gives Accounts-core's own
+`Sessions` for its tokens and its own list of people for `has`, so the same rules (consent, retention, challenges,
+the owner's numbers, the pause, the audit log) hold for them. `purge` removes the voice of anyone `has` no longer
+knows.
+
 ### Challenges
 
 - Before each check the person is shown a fresh random digit string to read aloud: `challengeDigits` digits from a
@@ -193,7 +211,7 @@ After the check:
 
 ### The audit log
 
-- Every enrollment, challenge, check, removal and purge is recorded with its codes.
+- Every enrollment, training, challenge, check, removal and purge is recorded with its codes.
 - Scores, transcripts, challenge digits and voiceprint ids are never recorded or returned.
 
 ## Numbers

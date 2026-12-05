@@ -612,7 +612,7 @@
     },
     "packages/core/src/account/registry.ts": {
       "file": "packages/core/src/account/registry.ts",
-      "lines": 253,
+      "lines": 258,
       "description": "The accounts on this computer: signing in with a checked identity or a password, making an account the first time, joining and removing sign-ins, naming and removing an account. Everything is kept in the product's sealed store, every change is recorded first, and only a person makes a change.",
       "features": [
         "accounts-core"
@@ -816,6 +816,19 @@
                 }
               ],
               "returns": null,
+              "async": false,
+              "static": false,
+              "kind": "MethodDeclaration"
+            },
+            {
+              "name": "has",
+              "params": [
+                {
+                  "name": "id",
+                  "type": "string"
+                }
+              ],
+              "returns": "boolean",
               "async": false,
               "static": false,
               "kind": "MethodDeclaration"
@@ -5868,7 +5881,7 @@
     },
     "packages/voice/src/enroll/enrollment.ts": {
       "file": "packages/voice/src/enroll/enrollment.ts",
-      "lines": 79,
+      "lines": 116,
       "description": "Enrolling a voice for an account: the person records a few clips, the speaker engine on this computer makes a voiceprint from them, and the account keeps a record of it with the consent behind it and the date it must be deleted by. Nothing is enrolled without a reference to the signed consent.",
       "features": [
         "accounts-voice"
@@ -5907,16 +5920,26 @@
             "VOICE_FORMAT",
             "VoiceEngines",
             "VoiceRecord",
+            "consentActive",
             "newSpeakerId",
             "recordName"
+          ],
+          "typeOnly": false
+        },
+        {
+          "from": "./removal.ts",
+          "names": [
+            "readRecord"
           ],
           "typeOnly": false
         }
       ],
       "exports": [
         "VoiceDeps",
+        "VoiceTrained",
         "VoiceView",
         "enrollVoice",
+        "trainVoice",
         "voiceView"
       ],
       "classes": [],
@@ -5937,6 +5960,13 @@
             "enrolledAt",
             "consentEndsAt",
             "pausedUntil"
+          ]
+        },
+        {
+          "name": "VoiceTrained",
+          "exported": true,
+          "members": [
+            "recordings"
           ]
         }
       ],
@@ -5981,6 +6011,26 @@
           ],
           "returns": "Promise<Result<VoiceView>>",
           "async": true
+        },
+        {
+          "name": "trainVoice",
+          "exported": true,
+          "params": [
+            {
+              "name": "deps",
+              "type": "VoiceDeps"
+            },
+            {
+              "name": "account",
+              "type": "string"
+            },
+            {
+              "name": "samples",
+              "type": "readonly Uint8Array[]"
+            }
+          ],
+          "returns": "Promise<Result<VoiceTrained>>",
+          "async": true
         }
       ],
       "constants": [
@@ -5995,6 +6045,7 @@
         "../setup/codes.ts",
         "../setup/settings.ts",
         "./record.ts",
+        "./removal.ts",
         "@accounts/core"
       ]
     },
@@ -6034,6 +6085,7 @@
           "from": "./enrollment.ts",
           "names": [
             "enrollVoice",
+            "trainVoice",
             "voiceView"
           ],
           "typeOnly": false,
@@ -6043,6 +6095,7 @@
           "from": "./enrollment.ts",
           "names": [
             "VoiceDeps",
+            "VoiceTrained",
             "VoiceView"
           ],
           "typeOnly": true,
@@ -6076,6 +6129,7 @@
         "VoiceDeps",
         "VoiceEngines",
         "VoiceRecord",
+        "VoiceTrained",
         "VoiceView",
         "challengeName",
         "checkEngines",
@@ -6087,6 +6141,7 @@
         "purgeVoices",
         "readRecord",
         "recordName",
+        "trainVoice",
         "voiceView"
       ],
       "classes": [],
@@ -6410,6 +6465,10 @@
             {
               "name": "deps",
               "type": "RemovalDeps"
+            },
+            {
+              "name": "isAccount",
+              "type": "(account: string) => boolean"
             }
           ],
           "returns": "Promise<Result<PurgeReport>>",
@@ -6697,7 +6756,7 @@
     },
     "packages/voice/src/setup/types.d.ts": {
       "file": "packages/voice/src/setup/types.d.ts",
-      "lines": 101,
+      "lines": 102,
       "description": "Types for the speaker engine contract, the speech engine contract and voice liveness evidence, which adapter-lib ships as plain JavaScript (no build step, no types).",
       "features": [
         "accounts-voice"
@@ -7000,6 +7059,7 @@
         {
           "from": "./voice-factor.ts",
           "names": [
+            "VoiceAccounts",
             "VoiceFactorOptions",
             "VoiceVerified"
           ],
@@ -7009,6 +7069,7 @@
       ],
       "exports": [
         "IssuedChallenge",
+        "VoiceAccounts",
         "VoiceFactor",
         "VoiceFactorOptions",
         "VoiceVerified",
@@ -7032,7 +7093,7 @@
     },
     "packages/voice/src/verify/voice-factor.ts": {
       "file": "packages/voice/src/verify/voice-factor.ts",
-      "lines": 159,
+      "lines": 174,
       "description": "The voice check a product uses: a person who has already signed in another way enrolls their voice, and later confirms it is them by reading a fresh challenge aloud. It is an extra check, never a way in on its own: every call needs an open session, and a check that passes opens nothing, it only says the voice matched. It is not an authenticator under NIST SP 800-63B-4, which says biometric comparison based on voice shall not be used (§ 3.2.3.2), so it never counts towards an authentication assurance level. It is for private, non-government apps only.",
       "features": [
         "accounts-voice"
@@ -7043,7 +7104,6 @@
         {
           "from": "@accounts/core",
           "names": [
-            "Accounts",
             "Actor",
             "AuditLog",
             "Clock",
@@ -7070,8 +7130,10 @@
           "from": "../enroll/enrollment.ts",
           "names": [
             "VoiceDeps",
+            "VoiceTrained",
             "VoiceView",
             "enrollVoice",
+            "trainVoice",
             "voiceView"
           ],
           "typeOnly": false
@@ -7130,6 +7192,7 @@
         }
       ],
       "exports": [
+        "VoiceAccounts",
         "VoiceFactor",
         "VoiceFactorOptions",
         "VoiceVerified"
@@ -7196,6 +7259,27 @@
                 }
               ],
               "returns": "Promise<Result<VoiceView>>",
+              "async": true,
+              "static": false,
+              "kind": "MethodDeclaration"
+            },
+            {
+              "name": "train",
+              "params": [
+                {
+                  "name": "token",
+                  "type": "unknown"
+                },
+                {
+                  "name": "actor",
+                  "type": "Actor"
+                },
+                {
+                  "name": "samples",
+                  "type": "readonly Uint8Array[]"
+                }
+              ],
+              "returns": "Promise<Result<VoiceTrained>>",
               "async": true,
               "static": false,
               "kind": "MethodDeclaration"
@@ -7311,6 +7395,14 @@
       ],
       "interfaces": [
         {
+          "name": "VoiceAccounts",
+          "exported": true,
+          "members": [
+            "sessions",
+            "has"
+          ]
+        },
+        {
           "name": "VoiceFactorOptions",
           "exported": true,
           "members": [
@@ -7349,7 +7441,7 @@
     },
     "packages/voice/test/voice.test.ts": {
       "file": "packages/voice/test/voice.test.ts",
-      "lines": 209,
+      "lines": 254,
       "description": "Tests of voice sign-in: the owner's settings, who may act, enrollment with consent, single-use challenges, the decision and the pause, engine failures, removal and retention, and what the audit log never holds. SIMULATED: adapter-lib's deterministic test speaker engine and a scripted speech engine; synthetic `.test` people only.",
       "features": [
         "accounts-voice"
@@ -7377,10 +7469,12 @@
             "Accounts",
             "Actor",
             "AuditEvent",
+            "Documents",
             "MemoryAuditLog",
             "MemoryVault",
             "PERSON",
             "Result",
+            "Sessions",
             "steppingClock"
           ],
           "typeOnly": false
@@ -7530,7 +7624,9 @@
         "VOI-T005 another voice, wrong digits or a short clip do not pass; too many pause voice checks",
         "VOI-T006 engine failures are not held against the person; ended consent stops checks",
         "VOI-T007 removal: the person withdraws, and a purge removes ended or orphaned voices",
-        "VOI-T008 a voiceprint is never kept without its record, and nothing changes when the audit log is down"
+        "VOI-T008 a voiceprint is never kept without its record, and nothing changes when the audit log is down",
+        "VOI-T009 training: the person adds recordings as often as they like; another voice, a pause or ended consent is refused",
+        "VOI-T010 a service can give its own sessions and people: any app's people can use the voice check"
       ],
       "dependencies": [
         "../src/index.ts",

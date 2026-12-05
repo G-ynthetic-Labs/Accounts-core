@@ -11,4 +11,4 @@ export { issueChallenge, takeChallenge } from './challenge.ts';
 export type { IssuedChallenge } from './challenge.ts';
 export { decideVoice, isPaused, afterCheck } from './decide.ts';
 export { VoiceFactor } from './voice-factor.ts';
-export type { VoiceFactorOptions, VoiceVerified } from './voice-factor.ts';
+export type { VoiceAccounts, VoiceFactorOptions, VoiceVerified } from './voice-factor.ts';

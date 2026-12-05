@@ -13,7 +13,7 @@ the product's vault. Poly (Agent-Advocate-core and its editions) is the first pr
 | `@accounts/core` | 3×4 | the vault and audit log ports, documents, accounts and linked sign-ins, sessions, password hashes |
 | `@accounts/email` | 3×3 | email and password; optional magic links through a mail sender port, with a rate limit per address |
 | `@accounts/telemetry` | 3×3 | probes from adapter-lib, consent per person per probe, the meter, person-approved aggregate export |
-| `@accounts/voice` | 3×3 | voice as an extra check for a signed-in person: enrollment with consent and retention, single-use spoken challenges, the owner's thresholds, pause, purge and audit; scored by adapter-lib's engines |
+| `@accounts/voice` | 3×3 | voice as an extra check for a signed-in person: enrollment with consent and retention, training as often as the person likes, single-use spoken challenges, the owner's thresholds, pause, purge and audit; usable by a service for other products' people; scored by adapter-lib's engines |
 
 Where the rest lives (POL-REPO-001):
 

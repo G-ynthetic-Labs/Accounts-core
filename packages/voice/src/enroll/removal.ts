@@ -58,8 +58,8 @@ export interface PurgeReport {
   readonly failed: readonly { readonly account: string; readonly codes: readonly string[] }[];
 }
 
-/** Removes every voice whose consent has ended or whose account is gone. */
-export async function purgeVoices(deps: RemovalDeps): Promise<Result<PurgeReport>> {
+/** Removes every voice whose consent has ended or whose account is gone (`isAccount` says which accounts exist). */
+export async function purgeVoices(deps: RemovalDeps, isAccount: (account: string) => boolean): Promise<Result<PurgeReport>> {
   const now = deps.docs.clock.now();
   const removed: string[] = [];
   const failed: { account: string; codes: string[] }[] = [];
@@ -70,7 +70,7 @@ export async function purgeVoices(deps: RemovalDeps): Promise<Result<PurgeReport
       continue;
     }
     const { account } = rec.value;
-    if (consentActive(rec.value, now) && deps.docs.has(account)) continue;
+    if (consentActive(rec.value, now) && isAccount(account)) continue;
     const r = await forgetVoice(deps, account, 'voice-purge');
     if (r.ok) removed.push(account);
     else failed.push({ account, codes: r.issues.map((i) => i.code) });

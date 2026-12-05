@@ -24,6 +24,7 @@ declare module 'adapter-lib/speaker-contract' {
     readonly location: EngineLocation;
     readonly formats: readonly string[];
     enroll(ctx: Readonly<Record<string, unknown>>): Promise<{ readonly speakerId: string; readonly modelId: string; readonly samples: number }>;
+    addSamples(ctx: Readonly<Record<string, unknown>>): Promise<{ readonly speakerId: string; readonly modelId: string; readonly samples: number }>;
     verify(ctx: Readonly<Record<string, unknown>>): Promise<{ readonly speakerId: string; readonly score: number }>;
     forget(ctx: Readonly<Record<string, unknown>>): Promise<{ readonly speakerId: string }>;
   }
