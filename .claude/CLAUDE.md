@@ -11,7 +11,7 @@ _Managed block — edit it in Policy-Procedure/POINTER.md, not here._
 <!-- REPO-MAP:BEGIN -->
 ## Company coding policy and repo map
 
-Canonical copy: `repo-map.json` in **G-ynthetic-Labs/Policy-Procedure** (POL-REPO-001, updated 2026-11-21). Every company repository carries this block at the end of `.claude/CLAUDE.md`. Where an older note in this repository's CLAUDE.md files disagrees with it, this block is the newer rule (William, 21 Nov 2026) and wins; a repository's own checks still have to pass.
+Canonical copy: `repo-map.json` in **G-ynthetic-Labs/Policy-Procedure** (POL-REPO-001, updated 2026-11-29). Every company repository carries this block at the end of `.claude/CLAUDE.md`. Where an older note in this repository's CLAUDE.md files disagrees with it, this block is the newer rule (William, 21 Nov 2026) and wins; a repository's own checks still have to pass.
 
 ### Coding policy
 
@@ -22,7 +22,10 @@ Canonical copy: `repo-map.json` in **G-ynthetic-Labs/Policy-Procedure** (POL-REP
 5. **Stack (POL-CODE-006):** React, Vite, TypeScript, Python and Node.js only (Electron counts as Node.js), each on its current stable release. Any other new language, framework or run-time dependency needs William.
 6. **Documents (POL-DOCS-002):** every user-facing document, in our apps and in what we deliver, can be exported or printed as PDF, Word (.docx, which is also the Google Docs export and must open cleanly there) and plain text (.txt).
 7. **Shared code (POL-REPO-001):** shared code lives in its generic repository below and is pinned or imported from there, never copied or duplicated in a product. Before writing code, find its home in the map; if the code belongs elsewhere, build it there.
-8. **Pull requests:** partner-grade work, no shortcuts. Pull requests are opened ready for review, never as drafts.
+8. **UI/UX (POL-DESIGN-006):** every panel, window and dialog fits inside the screen it is on. A button never squeezes the text area: text goes in its own layout box above the buttons, never side by side with them, so it is always shown in full. On mobile, dialog panels in a related set share one fixed height (a percentage of the screen height, the same from one screen to the next) and are 100% of the screen width.
+9. **Records (POL-CODE-008):** no AI attribution anywhere: no `Co-Authored-By`, `Claude-Session` or "Generated with" lines, no AI footer, attribution comment or session link in pull requests, and commits authored as the company identity, Gynthetic, never an AI identity. Commit messages, pull requests and comments are first-person records of what changed: they never name a person or an AI, never carry instructions or prompts, never narrate who asked for what, and describe outcomes, never internal methods. Check a message with `python3 tools/pp_client.py message <file>` from Policy-Procedure.
+10. **Client builds (POL-CLIENT-001 to POL-CLIENT-005):** a client build repository has its signed contract at the top level (`CONTRACT.pdf` or `CONTRACT.docx`), and the contract wins any conflict. It is set up with `tools/pp_client.py init`, stays private, and names branches `<client initials>-<product>-<feature>-YYYY-MM-DD`. Gynthetic owns the code and the runtime; the client owns their configuration and framework layer, and proprietary core code reaches them only through the company's build and authorization layer. The client receives only a fresh final repository made by `tools/pp_deliver.py`: `SCOPE.md` in place of the contract, metadata scrubbed, and `.claude/` never delivered.
+11. **Pull requests:** partner-grade work, no shortcuts. Pull requests are opened ready for review, never as drafts.
 
 ### Where code goes
 
@@ -34,7 +37,7 @@ Canonical copy: `repo-map.json` in **G-ynthetic-Labs/Policy-Procedure** (POL-REP
 | A role, skill, tool or job description | Roles-lib, Skills-lib, Tools-lib, agent-job-description-lib |
 | Checking or granting what an agent may do | Capability-gate |
 | Sealing, attestation, reproducible inference | Certified-Inference |
-| Accounts, sign-in sessions, passcodes, telemetry runtime | Accounts-core |
+| Accounts, sign-in sessions, passwords, magic links, telemetry runtime | Accounts-core |
 | Storing the record durably | record-storage-lib |
 | Engine pieces (record, buckets, adapter contract, pass) | engine-core |
 | Harness governance and deployment configuration | Agent-Harness |
@@ -44,6 +47,9 @@ Canonical copy: `repo-map.json` in **G-ynthetic-Labs/Policy-Procedure** (POL-REP
 | Anything both Poly editions need | Agent-Advocate-core |
 | A legal notice or legal document | Legal-attribution |
 | A company policy or procedure | Policy-Procedure |
+| A phone menu, call-out ledger, shift coverage or CRM piece any business needs | the matching business core (IVR-core, callout-core, coverage-core, CRM-core) |
+| Directory, caller identification, outbound messages or the audit trail for the business cores | identity-core, notify-core, audit-core |
+| An executed agreement, a document filed under one, or the contract lattice's face map | Contracts |
 
 ### Which repository owns what
 
@@ -63,7 +69,7 @@ Canonical copy: `repo-map.json` in **G-ynthetic-Labs/Policy-Procedure** (POL-REP
 - **adapter-lib**: Model adapters, one folder per model server, all meeting one contract; also the telemetry probe contract and per-use-case probes. _No connectors, no retries, no routing._
 - **connectors-lib**: Connectors to outside systems (mail, calendars, SMS, notifications, sign-in, generated connectors), credentials by secretRef only. _No model adapters._
 - **LLM-tank**: The model pool every client agent draws on and its deterministic routing table; its core never names a provider. _Provider-specific code stays in adapter-lib._
-- **Accounts-core**: User accounts kept on the person's own computer, sign-in sessions, email passcodes and magic links, and the telemetry runtime (consent, collection, aggregate reports, record of what was sent). _No adapters, no connectors._
+- **Accounts-core**: User accounts kept on the person's own computer, sign-in sessions, passwords and email magic links, and the telemetry runtime (consent, counting, aggregate export, record of what was sent). _No adapters, no connectors._
 - **agent-screen-kit**: The shared screen every agent core mounts (sign-in, what waits for a role, approve or deny as oneself) and each core's preconfigured dashboard.
 - **Legal-attribution**: The legal notice on every file, the stamp and check tool, and the legal documents; every repository vendors it instead of writing its own.
 - **Policy-Procedure**: Company policy and procedure, the keyed index, and the canonical copy of this repo map.
@@ -93,6 +99,16 @@ Canonical copy: `repo-map.json` in **G-ynthetic-Labs/Policy-Procedure** (POL-REP
 - **Agent-emergency-core**: The generic emergency operations agents: one position agent per Emergency Operations Center position. _Nothing of one city, county or utility._
 - **Agent-<category>-core**: Every other category has one generic core repository (bookkeeping, dispatch, front desk and the rest); the tree is in the Agent repository's index.md.
 
+**Business system cores (deterministic; client packs plug in, specialties and client front ends pin them)**
+
+- **IVR-core**: The phone menu (interactive voice response): the call session state machine, menus defined as data, caller identification requests, recordings by reference, the review queue and the telephony webhook ports. _No wording and no meaning of a keypress for any one business; those come from a client pack._
+- **callout-core**: The staff call-out ledger: append-only call-out events, shift lookup, the rule host that runs a pack's attendance policy, access and retention, query and export, desk entry. _No attendance rule; with no pack it counts and decides nothing._
+- **coverage-core**: Filling an open shift: the candidate filter port, coverage requests, offers drafted for a person to approve, and YES and NO replies. _No rule for who qualifies; that is the client pack's candidate filter._
+- **CRM-core**: Customer relationship management: contacts, the interaction history, follow-ups and reminders. _No second directory of people; contacts are identity-core people._
+- **identity-core**: Who a person is to a business: the directory of people and their roles, caller identification (employee number and caller ID), and desk sign-in as a facade over Accounts-core. _No passwords, sessions or sign-in providers; those stay in Accounts-core and connectors-lib._
+- **notify-core**: Outbound messages for the business cores: approved templates, the act gate (a named person approves every send), delivery through connectors-lib, replies and opt-outs. _No carrier code, opt-out list or credential; those stay in connectors-lib._
+- **audit-core**: The one audit trail the business cores write to: append, verify, page and export, as a facade over engine-core's record and record-storage-lib. _No hash chain or storage of its own; those stay in engine-core and record-storage-lib._
+
 **Specialties and products (own screens, settings and wiring only)**
 
 - **Agent-email-personal**: The personal email agent (inbox assistant) and its screen; pins Agent-email-core.
@@ -107,6 +123,7 @@ Canonical copy: `repo-map.json` in **G-ynthetic-Labs/Policy-Procedure** (POL-REP
 **Company**
 
 - **operations**: How a consulting job runs, consult to closed books: the six stages and gates, templates, register shapes and tools. _No client data, ever._
+- **Contracts**: The contract lattice: every executed agreement and its documents filed at an x,y,z address, each with a face record of its terms on the seven faces of its voxel, cross-indexed by face; the face map, the checks and the cross-index. _No client build code and no copy of lattice code; the lattice comes from N-3-lattice._
 - **Logo-Mockup**: Logo and brand mockups and the brand presenter.
 - **eyes-only**: The owner's leadership-only documents. _Read only for William on his instruction; never quote, summarise or copy from it anywhere else._
 
