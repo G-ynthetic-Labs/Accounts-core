@@ -9,9 +9,9 @@
  * @feature accounts-voice
  * @address voice.setup.codes
  *
- * How it works. V1xx is a setting or an engine, V2xx enrollment and consent, V3xx a challenge or a check. V310, V311
- * and V312 say the same words on purpose: a person is told only that the check did not pass, so an imitator cannot
- * learn which part failed. The audit log keeps the exact code for the owner. `voiceMeaning` looks a code up; an
+ * How it works. V1xx is a setting or an engine, V2xx enrollment and consent, V3xx a challenge or a check. V310, V311,
+ * V312 and V313 (the recording check) say the same words on purpose: a person is told only that the check did not
+ * pass, so an imitator cannot learn which part failed. The audit log keeps the exact code for the owner. `voiceMeaning` looks a code up; an
  * unknown code is a bug, so it throws.
  */
 import { AccountsError } from '@accounts/core';
@@ -27,6 +27,7 @@ export const VOICE_CODES = Object.freeze({
   V101: { says: 'A voice sign-in setting is outside what it may be.' },
   V110: { says: 'This voice check would send audio off this computer, and the owner has not allowed that.' },
   V111: { says: 'The voice engine on this computer could not be used just now; nothing was changed.' },
+  V112: { says: 'The recording check gave a score that cannot be compared with the owner\'s setting; nothing was changed.' },
   V200: { says: 'There is no voice enrolled for this account.' },
   V201: { says: 'A voice is already enrolled for this account; remove it first to enroll again.' },
   V202: { says: 'The recordings could not be used. Please record them again in a quiet place.' },
@@ -38,6 +39,7 @@ export const VOICE_CODES = Object.freeze({
   V310: { says: NOT_PASSED },
   V311: { says: NOT_PASSED },
   V312: { says: NOT_PASSED },
+  V313: { says: NOT_PASSED },
 } satisfies Record<string, VoiceMeaning>);
 
 export type VoiceCode = keyof typeof VOICE_CODES;

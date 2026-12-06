@@ -35,6 +35,10 @@ None of these is set:
   - `retentionDays`: the published retention schedule.
   - `consentPurpose`: the words the signed release names.
   - `allowOnlineEngines`.
+  - `spoof`: `false` to run no recording check, or the countermeasure `model`, its `aggregation` and its `threshold`,
+    calibrated with Voice-Analyzer (docs/SPOOF_DETECTION.md) on live and synthetic recordings through the
+    deployment's own microphones and channel. Whether a recording check that does not pass counts towards the pause
+    is also yours to decide; today it does not.
 
 ## Decisions
 
