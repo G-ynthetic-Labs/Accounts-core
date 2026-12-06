@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  ACCOUNT_CODES, Accounts, MemoryAuditLog, MemoryVault, PERSON, accountMeaning, canonicalJson, checkIdentity,
+  ACCOUNT_CODES, Accounts, Documents, MemoryAuditLog, MemoryVault, PERSON, accountMeaning, canonicalJson, checkIdentity, ok,
   maskEmail, personOnly, vaultProblems, steppingClock, wholeNumbers,
 } from '../src/index.ts';
 import type { AuditEvent, Actor, Result } from '../src/index.ts';
@@ -207,4 +207,20 @@ test('ACC-T016 a person may name an account; control characters and long names a
   assert.deepEqual(codes(accounts.rename(t, 'x'.repeat(81), PERSON)), ['A205']);
   assert.deepEqual(codes(accounts.rename(t, 'bad\u0007name', PERSON)), ['A205']);
   assert.equal(value(accounts.rename(t, null, PERSON)).label, null);
+});
+
+test('ACC-T017 a change that waits is recorded first, and a step that throws is recorded as refused', async () => {
+  const store = new MemoryVault();
+  const auditLog = new MemoryAuditLog<AuditEvent>();
+  const docs = new Documents(store, auditLog, steppingClock(Date.parse('2026-12-05T12:00:00Z'), 0));
+  const done = await docs.changeAsync('voice-check', 'acct-1', async () => ok(true));
+  assert.ok(done.ok);
+  await assert.rejects(docs.changeAsync('voice-check', 'acct-1', async () => { throw new Error('engine crashed'); }), /engine crashed/);
+  const stages = auditLog.entries().map((e) => `${e.body.stage}:${e.body.codes.join(',')}`);
+  assert.deepEqual(stages, ['asked:', 'done:', 'asked:', 'refused:A400']);
+  auditLog.goDown();
+  let ran = false;
+  const down = await docs.changeAsync('voice-check', 'acct-1', async () => { ran = true; return ok(true); });
+  assert.deepEqual(codes(down), ['A402']);
+  assert.equal(ran, false);
 });

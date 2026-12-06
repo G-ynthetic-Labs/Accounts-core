@@ -103,6 +103,35 @@
         "tools/markers.mjs"
       ],
       "addresses": []
+    },
+    "accounts-voice": {
+      "files": [
+        "packages/voice/src/enroll/enrollment.ts",
+        "packages/voice/src/enroll/index.ts",
+        "packages/voice/src/enroll/record.ts",
+        "packages/voice/src/enroll/removal.ts",
+        "packages/voice/src/index.ts",
+        "packages/voice/src/setup/codes.ts",
+        "packages/voice/src/setup/index.ts",
+        "packages/voice/src/setup/settings.ts",
+        "packages/voice/src/setup/types.d.ts",
+        "packages/voice/src/verify/challenge.ts",
+        "packages/voice/src/verify/decide.ts",
+        "packages/voice/src/verify/index.ts",
+        "packages/voice/src/verify/voice-factor.ts",
+        "packages/voice/test/voice.test.ts"
+      ],
+      "addresses": [
+        "voice.enroll.enrollment",
+        "voice.enroll.record",
+        "voice.enroll.removal",
+        "voice.setup.codes",
+        "voice.setup.settings",
+        "voice.setup.types",
+        "voice.verify.challenge",
+        "voice.verify.decide",
+        "voice.verify.voice-factor"
+      ]
     }
   }
 }

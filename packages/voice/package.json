@@ -1,0 +1,10 @@
+{
+  "name": "@accounts/voice",
+  "version": "0.1.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "description": "Voice as a sign-in factor: enrollment with consent and a retention date, a spoken digit challenge per check, the owner's thresholds, lockout and an audit log of every attempt. Scores come from adapter-lib's speaker and speech engines on this computer. SIMULATED until the owner's word.",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@accounts/core": "0.1.0", "adapter-lib": "0.1.0" }
+}

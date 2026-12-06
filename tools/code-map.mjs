@@ -22,11 +22,13 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, extname, join } from 'node:path';
+import { basename, extname, join, resolve } from 'node:path';
 import ts from 'typescript-api';
 import { featuresMarkdown } from './features-md.mjs';
 
-const ROOT = join(import.meta.dirname, '..');
+// `--root <folder>` runs the tool on another repository that keeps the same layout (one that pins this one).
+const ROOT_AT = process.argv.indexOf('--root');
+const ROOT = ROOT_AT > 0 ? resolve(process.argv[ROOT_AT + 1] ?? '.') : join(import.meta.dirname, '..');
 const repo = JSON.parse(readFileSync(join(ROOT, 'repo.json'), 'utf8'));
 const CODE = new Set(['.ts', '.mjs', '.js']);
 const check = process.argv.includes('--check');

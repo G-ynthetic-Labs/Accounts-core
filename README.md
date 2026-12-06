@@ -13,6 +13,7 @@ the product's vault. Poly (Agent-Advocate-core and its editions) is the first pr
 | `@accounts/core` | 3×4 | the vault and audit log ports, documents, accounts and linked sign-ins, sessions, password hashes |
 | `@accounts/email` | 3×3 | email and password; optional magic links through a mail sender port, with a rate limit per address |
 | `@accounts/telemetry` | 3×3 | probes from adapter-lib, consent per person per probe, the meter, person-approved aggregate export |
+| `@accounts/voice` | 3×3 | voice as an extra check for a signed-in person: enrollment with consent and retention, training as often as the person likes, single-use spoken challenges, the owner's thresholds, pause, purge and audit; usable by a service for other products' people; scored by adapter-lib's engines |
 
 Where the rest lives (POL-REPO-001):
 
@@ -43,7 +44,8 @@ document in `docs/` as Word, PDF and plain text into `docs/export/` (needs pando
 - `GOALS.md`: goals, what is built, next steps.
 
 ## Status
-- The three packages are built, with 37 keyed tests on a simulated vault, audit log, outbox and exporter.
+- Voice sign-in (`@accounts/voice`) is built as an added check. It is never a NIST 800-63 factor and is offered in private, non-government apps only (see `docs/design.md`).
+- The four packages are built, with 46 keyed tests on a simulated vault, audit log, outbox and exporter.
 - Sign-in connectors are merged in connectors-lib; the probe contract and sign-in probe are merged in adapter-lib.
 - Every number is the owner's and refuses until set. Next: Agent-Advocate-core pins this repository and runs the vault
   conformance check against Poly's vault.

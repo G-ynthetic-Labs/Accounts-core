@@ -2,7 +2,7 @@
 <!-- Proprietary and confidential. Trade secret of G-ynthetic Labs LLC. Unauthorized copying, use or disclosure is prohibited. See LICENSE. -->
 # Goals and implementation · Accounts-core
 
-G-ynthetic Labs, internal. Kept current in the same commit as the work. Last updated 21 Nov 2026.
+G-ynthetic Labs, internal. Kept current in the same commit as the work. Last updated 5 Dec 2026.
 Status marks: **done**, **in progress**, **next**, **waits on the owner**.
 
 ## Goals
@@ -30,3 +30,7 @@ Status marks: **done**, **in progress**, **next**, **waits on the owner**.
 | 7 | Agent-Advocate-core pins Accounts-core; vault conformance against `@poly/vault` | next | Agent-Advocate-core |
 | 8 | Sign-in screens (in the shared screen kit) | next | agent-screen-kit; show first |
 | 9 | Registrations, numbers, feature names, privacy notice | waits on the owner | `docs/owner-items.md` |
+| 10 | Voice as an extra check: enrollment with consent and retention, single-use spoken challenges, the owner's thresholds, pause, purge, audit; private, non-government apps only (NIST SP 800-63B-4 § 3.2.3.2) | done | `packages/voice`; engines in adapter-lib PR #14 |
+| 11 | Spoof detection for synthetic speech, scored in Voice-Analyzer and decided here | next | Voice-Analyzer, adapter-lib, here |
+| 12 | Voice numbers calibrated on real recordings; consent release reviewed by the lawyer | waits on the owner | `docs/owner-items.md` |
+| 13 | Training (the person adds recordings as often as they like) and a service mode for other products' people (`VoiceAccounts`) | done | `packages/voice`; engines in adapter-lib (PR #17, merged) |

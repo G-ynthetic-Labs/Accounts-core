@@ -7,7 +7,8 @@ Accounts-core is the user accounts module every G-ynthetic Labs product pins. It
 -   user accounts kept on the person's own computer;
 -   the ways to sign in;
 -   sessions;
--   the telemetry runtime.
+-   the telemetry runtime;
+-   voice as an extra check for a signed-in person.
 
 Poly (Agent-Advocate-core and its editions) is the first product to use it.
 
@@ -137,6 +138,99 @@ Export
 -   If the exporter fails, nothing is lost (T200).
 -   Every batch sent is kept in the history.
 
+Voice sign-in (@accounts/voice)
+
+What it is, and what it is not
+
+-   An extra check, never a way in on its own. Every call needs an open session from another way in.
+    A check that passes opens nothing; it says the voice matched, and the product decides what that
+    unlocks.
+-   Not a NIST authenticator. NIST SP 800-63B-4 § 3.2.3.2 says biometric comparison based on voice
+    shall not be used. So this check never counts towards an authentication assurance level. Decided
+    5 Dec 2026: voice sign-in is offered in private, non-government apps only. It is not offered in
+    government or agency deployments that follow NIST 800-63.
+-   Where the parts live.
+    -   adapter-lib scores: its speaker engine and speech engine, and its voice liveness evidence.
+    -   Accounts-core decides.
+    -   Voice-Analyzer is the voice program on the person's computer.
+
+Enrollment
+
+-   Only a person with an open session enrolls.
+-   The person records a few WAV clips.
+-   A reference to the signed consent is required (V204). The consent purpose is the owner's
+    consentPurpose.
+-   The consent ends retentionDays after enrollment. This is the published retention date.
+-   The voiceprint stays in the speaker engine's own encrypted store, under an id of vp- and 32
+    random hex characters. The id says nothing about the account.
+-   The account keeps a voice-… record linking the account, the voiceprint id, the consent and the
+    count of checks that did not pass.
+-   If the record cannot be written, the new voiceprint is deleted again.
+
+Training
+
+-   The person adds recordings whenever they like (train), so the voiceprint learns how they sound
+    on other days, microphones and rooms. Only a person with an open session trains.
+-   The speaker engine checks each recording against the enrolled voice with the owner's threshold
+    and refuses one that does not match (V202), so a recording of someone else is never added.
+-   Training is refused while voice checks are paused (V302), so a pause cannot be trained away, and
+    once consent has ended (V203).
+-   The record does not change: the voiceprint lives in the engine, and the record only points at
+    it.
+
+A service for other products' people
+
+VoiceFactor takes accounts: anything with sessions.validate(token) and has(account). Accounts-core's
+Accounts fits as it is. A service that checks voices for another product's people gives
+Accounts-core's own Sessions for its tokens and its own list of people for has, so the same rules
+(consent, retention, challenges, the owner's numbers, the pause, the audit log) hold for them. purge
+removes the voice of anyone has no longer knows.
+
+Challenges
+
+-   Before each check the person is shown a fresh random digit string to read aloud: challengeDigits
+    digits from a cryptographic source.
+-   A challenge lasts challengeSeconds and works once.
+-   A new challenge replaces the waiting one.
+-   A recording made before the challenge was shown cannot answer it.
+-   A live voice clone or real-time voice conversion can answer it. Spoof detection for synthetic
+    speech is not built yet.
+
+The decision
+
+The same clip goes to the speaker engine and the speech engine. A check passes only when all three
+hold:
+
+-   the clip is at least minSpeechMs long (V312);
+-   the speaker score is at least the owner's calibrated threshold (V310);
+-   the digits heard are at most maxDigitErrors edits from the challenge (V311).
+
+After the check:
+
+-   A person is told only that the check did not pass, because V310, V311 and V312 say the same
+    words. The audit log keeps the exact code.
+-   lockoutThreshold checks that do not pass pause voice checks for lockoutMinutes (V302).
+-   An engine that fails (V111) is not counted against the person.
+
+Where audio goes
+
+-   Both engines must run on this computer unless the owner sets allowOnlineEngines to true. The
+    check happens before any audio is sent (V110).
+-   The Voice-Analyzer engine runs offline, and its store key reaches it only through its
+    environment.
+
+Removal and retention
+
+-   forget deletes the voiceprint first, then the record and any waiting challenge.
+-   purge removes every voice whose consent has ended or whose account is gone. The product runs it
+    on a schedule, as the system.
+-   Removing an account does not call the voice factor. The next purge removes that account's voice.
+
+The audit log
+
+-   Every enrollment, training, challenge, check, removal and purge is recorded with its codes.
+-   Scores, transcripts, challenge digits and voiceprint ids are never recorded or returned.
+
 Numbers
 
 Every number is the owner's, and an unset number refuses (A100 and A101):
@@ -144,7 +238,9 @@ Every number is the owner's, and an unset number refuses (A100 and A101):
 -   session length;
 -   the scrypt numbers, minimum length and lockout;
 -   link life, sends and window;
--   export interval and suppression threshold.
+-   export interval and suppression threshold;
+-   voice: threshold, challenge digits and seconds, digit errors allowed, shortest clip, lockout,
+    retention days, the consent purpose, and whether online engines are allowed.
 
 None is invented here. The tests use made-up values only.
 
@@ -159,8 +255,8 @@ npm run check runs:
 -   the internal-words check;
 -   every test.
 
-The test keys are ACC-T, EML-T and TEL-T. The tests run against a simulated vault, audit log, outbox
-and exporter, with synthetic .test people only.
+The test keys are ACC-T, EML-T, TEL-T and VOI-T. The tests run against a simulated vault, audit log,
+outbox and exporter, with synthetic .test people only.
 
 ----------------------------------------------------------------------------------------------------
 

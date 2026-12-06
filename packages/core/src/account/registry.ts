@@ -108,6 +108,11 @@ export class Accounts {
     });
   }
 
+  /** Whether an account with this id is on this computer. */
+  has(id: string): boolean {
+    return id.startsWith(PREFIX) && this.#docs.has(id);
+  }
+
   /** Every account on this computer, as a screen may show them. */
   list(): Result<AccountView[]> {
     const all = this.#all();
