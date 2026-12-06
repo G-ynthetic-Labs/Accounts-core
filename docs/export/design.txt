@@ -193,8 +193,8 @@ Challenges
 -   A challenge lasts challengeSeconds and works once.
 -   A new challenge replaces the waiting one.
 -   A recording made before the challenge was shown cannot answer it.
--   A live voice clone or real-time voice conversion can answer it. Spoof detection for synthetic
-    speech is not built yet.
+-   A live voice clone or real-time voice conversion can answer it. The recording check below is the
+    part that looks for synthetic speech.
 
 The decision
 
@@ -211,6 +211,28 @@ After the check:
     words. The audit log keeps the exact code.
 -   lockoutThreshold checks that do not pass pause voice checks for lockoutMinutes (V302).
 -   An engine that fails (V111) is not counted against the person.
+
+The recording check
+
+A spoof engine from adapter-lib scores a recording for synthetic, cloned or converted speech. The
+score is a bona fide log-odds: higher means more likely a live human voice. readSpoofSettings reads
+the owner's voice.spoof:
+
+-   false turns the check off, on the owner's word. Leaving it unset refuses (A100).
+-   Otherwise model (the countermeasure model id), aggregation (min, mean or single) and threshold
+    are all required (V101 when one is wrong). There is no default threshold: the right one differs
+    by microphone and channel, so the owner calibrates it on the deployment's own recordings for
+    that model and aggregation.
+
+decideSpoof passes a score at or above the threshold:
+
+-   A score below it is V313, which says the same words to the person as V310 to V312.
+-   A score from another model or aggregation cannot be compared with the threshold, so it is
+    refused as V112 and never read as a pass.
+
+The product that holds the recordings runs the check before a recording is enrolled, trained on or
+checked. Whether a recording check that does not pass counts towards the pause is the owner's to
+decide; today it does not.
 
 Where audio goes
 

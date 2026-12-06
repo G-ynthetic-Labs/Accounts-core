@@ -246,6 +246,11 @@
       "key": "VOI-T010",
       "test": "packages/voice/test/voice.test.ts",
       "says": "a service can give its own sessions and people: any app's people can use the voice check"
+    },
+    {
+      "key": "VOI-T011",
+      "test": "packages/voice/test/voice.test.ts",
+      "says": "recording check: unset refuses, false turns it off, and only a calibrated score at the threshold passes"
     }
   ]
 }

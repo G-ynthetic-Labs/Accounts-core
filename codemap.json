@@ -6536,7 +6536,7 @@
     },
     "packages/voice/src/setup/codes.ts": {
       "file": "packages/voice/src/setup/codes.ts",
-      "lines": 61,
+      "lines": 63,
       "description": "The voice sign-in code catalogue: every code the voice factor gives, in plain words a person can read. A code never carries a score, a transcript, the challenge digits or anything else that would help someone imitate a voice.",
       "features": [
         "accounts-voice"
@@ -6890,8 +6890,8 @@
     },
     "packages/voice/src/verify/decide.ts": {
       "file": "packages/voice/src/verify/decide.ts",
-      "lines": 49,
-      "description": "The decision for one voice check, and the pause after too many that did not pass. Only here are scores compared with the owner's numbers; the engines only score.",
+      "lines": 105,
+      "description": "The decision for one voice check, the pause after too many that did not pass, and the recording check for synthetic, cloned or converted speech (a spoofing countermeasure). Only here are scores compared with the owner's numbers; the engines only score.",
       "features": [
         "accounts-voice"
       ],
@@ -6901,12 +6901,16 @@
         {
           "from": "@accounts/core",
           "names": [
+            "Issue",
+            "RawSettings",
             "Result",
             "fail",
+            "isText",
             "iso",
             "issue",
             "ok",
-            "refuse"
+            "refuse",
+            "section"
           ],
           "typeOnly": false
         },
@@ -6933,13 +6937,43 @@
         }
       ],
       "exports": [
+        "SPOOF_AGGREGATIONS",
+        "SpoofAggregation",
+        "SpoofScore",
+        "SpoofSettings",
         "afterCheck",
+        "decideSpoof",
         "decideVoice",
-        "isPaused"
+        "isPaused",
+        "readSpoofSettings"
       ],
       "classes": [],
-      "interfaces": [],
-      "types": [],
+      "interfaces": [
+        {
+          "name": "SpoofSettings",
+          "exported": true,
+          "members": [
+            "model",
+            "aggregation",
+            "threshold"
+          ]
+        },
+        {
+          "name": "SpoofScore",
+          "exported": true,
+          "members": [
+            "modelId",
+            "aggregation",
+            "score"
+          ]
+        }
+      ],
+      "types": [
+        {
+          "name": "SpoofAggregation",
+          "exported": true
+        }
+      ],
       "functions": [
         {
           "name": "decideVoice",
@@ -7000,9 +7034,43 @@
           ],
           "returns": "{ readonly next: VoiceRecord; readonly result: Result<true> }",
           "async": false
+        },
+        {
+          "name": "readSpoofSettings",
+          "exported": true,
+          "params": [
+            {
+              "name": "settings",
+              "type": "RawSettings"
+            }
+          ],
+          "returns": "Result<SpoofSettings | null>",
+          "async": false
+        },
+        {
+          "name": "decideSpoof",
+          "exported": true,
+          "params": [
+            {
+              "name": "score",
+              "type": "SpoofScore"
+            },
+            {
+              "name": "s",
+              "type": "SpoofSettings"
+            }
+          ],
+          "returns": "Result<true>",
+          "async": false
         }
       ],
-      "constants": [],
+      "constants": [
+        {
+          "name": "SPOOF_AGGREGATIONS",
+          "exported": true,
+          "type": null
+        }
+      ],
       "tests": [],
       "dependencies": [
         "../enroll/record.ts",
@@ -7013,8 +7081,8 @@
     },
     "packages/voice/src/verify/index.ts": {
       "file": "packages/voice/src/verify/index.ts",
-      "lines": 14,
-      "description": "The check part of voice sign-in: challenges, the decision and pause, and the voice factor a product uses.",
+      "lines": 16,
+      "description": "The check part of voice sign-in: challenges, the decision and pause, the recording check, and the voice factor a product uses.",
       "features": [
         "accounts-voice"
       ],
@@ -7043,9 +7111,22 @@
           "names": [
             "decideVoice",
             "isPaused",
-            "afterCheck"
+            "afterCheck",
+            "SPOOF_AGGREGATIONS",
+            "readSpoofSettings",
+            "decideSpoof"
           ],
           "typeOnly": false,
+          "reexport": true
+        },
+        {
+          "from": "./decide.ts",
+          "names": [
+            "SpoofAggregation",
+            "SpoofScore",
+            "SpoofSettings"
+          ],
+          "typeOnly": true,
           "reexport": true
         },
         {
@@ -7069,14 +7150,20 @@
       ],
       "exports": [
         "IssuedChallenge",
+        "SPOOF_AGGREGATIONS",
+        "SpoofAggregation",
+        "SpoofScore",
+        "SpoofSettings",
         "VoiceAccounts",
         "VoiceFactor",
         "VoiceFactorOptions",
         "VoiceVerified",
         "afterCheck",
+        "decideSpoof",
         "decideVoice",
         "isPaused",
         "issueChallenge",
+        "readSpoofSettings",
         "takeChallenge"
       ],
       "classes": [],
@@ -7441,7 +7528,7 @@
     },
     "packages/voice/test/voice.test.ts": {
       "file": "packages/voice/test/voice.test.ts",
-      "lines": 254,
+      "lines": 271,
       "description": "Tests of voice sign-in: the owner's settings, who may act, enrollment with consent, single-use challenges, the decision and the pause, engine failures, removal and retention, and what the audit log never holds. SIMULATED: adapter-lib's deterministic test speaker engine and a scripted speech engine; synthetic `.test` people only.",
       "features": [
         "accounts-voice"
@@ -7506,6 +7593,8 @@
             "VOICE_CODES",
             "VoiceFactor",
             "VoiceEngines",
+            "decideSpoof",
+            "readSpoofSettings",
             "readVoiceSettings",
             "voiceMeaning"
           ],
@@ -7626,7 +7715,8 @@
         "VOI-T007 removal: the person withdraws, and a purge removes ended or orphaned voices",
         "VOI-T008 a voiceprint is never kept without its record, and nothing changes when the audit log is down",
         "VOI-T009 training: the person adds recordings as often as they like; another voice, a pause or ended consent is refused",
-        "VOI-T010 a service can give its own sessions and people: any app's people can use the voice check"
+        "VOI-T010 a service can give its own sessions and people: any app's people can use the voice check",
+        "VOI-T011 recording check: unset refuses, false turns it off, and only a calibrated score at the threshold passes"
       ],
       "dependencies": [
         "../src/index.ts",

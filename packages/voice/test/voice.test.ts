@@ -15,7 +15,7 @@ import { Accounts, type Actor, type AuditEvent, Documents, MemoryAuditLog, Memor
 import { testSpeakerEngine } from 'adapter-lib/speaker';
 import { scoreChallenge } from 'adapter-lib/liveness';
 import { testSpeechEngine } from 'adapter-lib/speech';
-import { VOICE_CODES, VoiceFactor, type VoiceEngines, readVoiceSettings, voiceMeaning } from '../src/index.ts';
+import { VOICE_CODES, VoiceFactor, type VoiceEngines, decideSpoof, readSpoofSettings, readVoiceSettings, voiceMeaning } from '../src/index.ts';
 
 const T0 = Date.parse('2026-12-05T12:00:00Z');
 const VOICE = {
@@ -251,4 +251,21 @@ test('VOI-T010 a service can give its own sessions and people: any app\'s people
   assert.deepEqual(value(await voice.purge(SYSTEM)), { removed: [], failed: [] });
   people.clear();
   assert.deepEqual(value(await voice.purge(SYSTEM)).removed, [person], 'a person the service no longer has is removed');
+});
+
+test('VOI-T011 recording check: unset refuses, false turns it off, and only a calibrated score at the threshold passes', () => {
+  const codes = (r: Result<unknown>): string[] => (r.ok ? [] : r.issues.map((i) => i.code));
+  assert.deepEqual(codes(readSpoofSettings({ voice: VOICE })), ['A100'], 'there is no default: the owner says false or sets the check');
+  assert.equal(value(readSpoofSettings({ voice: { ...VOICE, spoof: false } })), null);
+  assert.deepEqual(codes(readSpoofSettings({ voice: { ...VOICE, spoof: {} } })), ['A100', 'A100', 'A100']);
+  assert.deepEqual(codes(readSpoofSettings({ voice: { ...VOICE, spoof: { model: ' ', aggregation: 'max', threshold: Number.NaN } } })), ['V101', 'V101', 'V101']);
+  assert.deepEqual(codes(readSpoofSettings({ voice: { ...VOICE, spoof: true } })), ['V101']);
+  const s = value(readSpoofSettings({ voice: { ...VOICE, spoof: { model: 'cm-1', aggregation: 'min', threshold: -1.5 } } }));
+  assert.deepEqual(s, { model: 'cm-1', aggregation: 'min', threshold: -1.5 });
+  assert.ok(decideSpoof({ modelId: 'cm-1', aggregation: 'min', score: -1.5 }, s).ok, 'a score at the threshold passes');
+  assert.deepEqual(codes(decideSpoof({ modelId: 'cm-1', aggregation: 'min', score: -1.6 }, s)), ['V313']);
+  assert.deepEqual(codes(decideSpoof({ modelId: 'cm-2', aggregation: 'min', score: 9 }, s)), ['V112'], 'another model is never read as a pass');
+  assert.deepEqual(codes(decideSpoof({ modelId: 'cm-1', aggregation: 'mean', score: 9 }, s)), ['V112']);
+  assert.equal(voiceMeaning('V313').says, voiceMeaning('V310').says, 'a person cannot tell which part did not pass');
+  assert.ok('V112' in VOICE_CODES);
 });
